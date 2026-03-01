@@ -72,3 +72,7 @@
 
 ## Melhorias de Busca
 - [x] Campo dedicado de busca por CNPJ na página de Serviços
+
+## Controle de Acesso
+- [x] Consulta e visualização pública (sem login obrigatório)
+- [x] Edição, inserção e exclusão apenas para usuários autenticados

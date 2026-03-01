@@ -7,8 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Lock, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
 
 type FormData = {
   regiao: string; redeProtecao: string; sas: string; historico: string;
@@ -33,6 +35,7 @@ export default function ServicoForm() {
   const id = params.id && params.id !== "novo" ? parseInt(params.id) : null;
   const isEdit = !!id;
   const utils = trpc.useUtils();
+  const { user } = useAuth();
 
   const { data: servico, isLoading } = trpc.servicos.get.useQuery(
     { id: id! },
@@ -136,6 +139,21 @@ export default function ServicoForm() {
 
   if (isEdit && isLoading) {
     return <div className="p-6"><div className="h-64 bg-muted rounded animate-pulse" /></div>;
+  }
+
+  if (!user) {
+    return (
+      <div className="p-6">
+        <Card className="shadow-sm">
+          <CardContent className="py-16 text-center">
+            <Lock className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <p className="font-medium mb-1">Acesso restrito</p>
+            <p className="text-sm text-muted-foreground mb-4">Faça login para criar ou editar serviços.</p>
+            <Button onClick={() => { window.location.href = getLoginUrl(); }}>Entrar no sistema</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const F = ({ label, name, type = "text", required = false, textarea = false, className = "" }: {
