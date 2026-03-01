@@ -2,22 +2,29 @@ import { trpc } from "@/lib/trpc";
 import { useState, useRef } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, X, Loader2 } from "lucide-react";
+import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, X, Loader2, RefreshCw, Plus } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import DashboardLayout from "@/components/DashboardLayout";
 
 type PreviewRow = {
   regiao?: string | null; redeProtecao?: string | null; sas?: string | null; osc?: string | null;
   cnpj?: string | null; tipologia?: string | null; modalidade?: string | null; nomeFantasia?: string | null;
   totalVagasHomologadas?: number | null; totalRepasse?: number | null;
   inicioVigencia?: Date | null; terminoVigencia?: Date | null;
+  processoAtual?: string | null;
   [key: string]: any;
 };
+
+type ImportMode = "upsert" | "insert";
+type ImportResult = { inserted: number; updated: number; unchanged: number; errors: number } | { inserted: number };
 
 function parseExcelDate(v: any): Date | null {
   if (!v) return null;
@@ -50,22 +57,41 @@ export default function Importar() {
   const [preview, setPreview] = useState<PreviewRow[]>([]);
   const [fileName, setFileName] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [importMode, setImportMode] = useState<ImportMode>("upsert");
   const [importStatus, setImportStatus] = useState<"idle" | "preview" | "success" | "error">("idle");
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const utils = trpc.useUtils();
 
-  const bulkImport = trpc.servicos.bulkImport.useMutation({
+  const upsertImport = trpc.servicos.upsertImport.useMutation({
     onSuccess: (data) => {
       setImportStatus("success");
+      setImportResult(data);
       utils.servicos.list.invalidate();
       utils.dashboard.stats.invalidate();
-      toast.success(`${data.inserted} serviços importados com sucesso!`);
+      toast.success(`Importação concluída: ${data.inserted} inseridos, ${data.updated} atualizados.`);
     },
     onError: () => {
       setImportStatus("error");
       toast.error("Erro ao importar dados. Verifique o formato do arquivo.");
     },
   });
+
+  const bulkImport = trpc.servicos.bulkImport.useMutation({
+    onSuccess: (data) => {
+      setImportStatus("success");
+      setImportResult(data);
+      utils.servicos.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      toast.success(`${data.inserted} serviços inseridos com sucesso!`);
+    },
+    onError: () => {
+      setImportStatus("error");
+      toast.error("Erro ao importar dados. Verifique o formato do arquivo.");
+    },
+  });
+
+  const isLoading = upsertImport.isPending || bulkImport.isPending;
 
   const processFile = (file: File) => {
     if (!file.name.match(/\.(xlsx|xls)$/i)) {
@@ -128,7 +154,7 @@ export default function Importar() {
 
         setPreview(mapped);
         setImportStatus("preview");
-      } catch (err) {
+      } catch {
         toast.error("Erro ao processar o arquivo. Verifique se é um Excel válido.");
       }
     };
@@ -144,187 +170,264 @@ export default function Importar() {
 
   const handleImport = () => {
     if (!preview.length) return;
-    bulkImport.mutate({ rows: preview as any });
+    if (importMode === "upsert") {
+      upsertImport.mutate({ rows: preview as any });
+    } else {
+      bulkImport.mutate({ rows: preview as any });
+    }
   };
+
+  const reset = () => { setImportStatus("idle"); setPreview([]); setFileName(""); setImportResult(null); };
 
   if (user?.role !== "admin") {
     return (
-      <div className="p-6">
-        <Card className="shadow-sm">
-          <CardContent className="py-16 text-center">
-            <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground font-medium">Acesso restrito a administradores.</p>
-            <p className="text-xs text-muted-foreground mt-1">Apenas administradores podem importar dados.</p>
-          </CardContent>
-        </Card>
-      </div>
+      <DashboardLayout>
+        <div className="p-6">
+          <Card className="shadow-sm">
+            <CardContent className="py-16 text-center">
+              <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+              <p className="text-muted-foreground font-medium">Acesso restrito a administradores.</p>
+              <p className="text-xs text-muted-foreground mt-1">Apenas administradores podem importar dados.</p>
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-[1200px]">
-      <div>
-        <h1 className="text-2xl font-bold">Importar Planilha</h1>
-        <p className="text-muted-foreground text-sm mt-0.5">
-          Importe dados de serviços a partir de arquivos Excel (.xlsx, .xls)
-        </p>
-      </div>
+    <DashboardLayout>
+      <div className="p-6 space-y-5 max-w-[1200px]">
+        <div>
+          <h1 className="text-2xl font-bold">Importar Planilha</h1>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            Importe ou atualize dados de serviços a partir de arquivos Excel (.xlsx, .xls)
+          </p>
+        </div>
 
-      {/* Upload Area */}
-      {importStatus === "idle" || importStatus === "error" ? (
-        <Card className="shadow-sm">
-          <CardContent className="p-6">
-            <div
-              className={`border-2 border-dashed rounded-xl p-12 text-center transition-colors cursor-pointer ${
-                isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30"
-              }`}
-              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              onClick={() => fileRef.current?.click()}
-            >
-              <FileSpreadsheet className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-base font-medium text-foreground">
-                Arraste e solte o arquivo aqui
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                ou clique para selecionar
-              </p>
-              <p className="text-xs text-muted-foreground mt-3">
-                Formatos aceitos: .xlsx, .xls
-              </p>
-              <Button className="mt-4 gap-2" variant="outline">
-                <Upload className="w-4 h-4" /> Selecionar Arquivo
-              </Button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".xlsx,.xls"
-                className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f); }}
-              />
-            </div>
-
-            <div className="mt-5 p-4 bg-muted/50 rounded-lg">
-              <p className="text-xs font-semibold text-foreground mb-2">Colunas esperadas na planilha:</p>
-              <div className="flex flex-wrap gap-1.5">
-                {["Região", "Rede de Proteção", "SAS", "OSC", "CNPJ", "Tipologia", "Modalidade",
-                  "Nome Fantasia", "Total de Vagas HOMOLOGADAS", "Início da Vigência",
-                  "Término da Vigência", "Total do Repasse"].map((col) => (
-                  <Badge key={col} variant="secondary" className="text-xs">{col}</Badge>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ) : importStatus === "success" ? (
-        <Card className="shadow-sm border-green-200">
-          <CardContent className="py-12 text-center">
-            <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-foreground">Importação concluída!</h3>
-            <p className="text-muted-foreground text-sm mt-1">
-              {preview.length} registros foram importados com sucesso.
-            </p>
-            <Button className="mt-5" onClick={() => { setImportStatus("idle"); setPreview([]); setFileName(""); }}>
-              Importar outro arquivo
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* Preview */}
-      {importStatus === "preview" && preview.length > 0 && (
-        <div className="space-y-4">
+        {/* Modo de importação */}
+        {(importStatus === "idle" || importStatus === "error") && (
           <Card className="shadow-sm">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <FileSpreadsheet className="w-4 h-4 text-primary" />
-                  Prévia dos dados — {fileName}
-                </CardTitle>
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary">{preview.length} registros</Badge>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0"
-                    onClick={() => { setImportStatus("idle"); setPreview([]); setFileName(""); }}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Modo de Importação</CardTitle>
+              <CardDescription>
+                Escolha como os dados da planilha serão processados.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-                <Table>
-                  <TableHeader className="sticky top-0 bg-muted/80 backdrop-blur">
-                    <TableRow>
-                      <TableHead className="text-xs">#</TableHead>
-                      <TableHead className="text-xs">Região</TableHead>
-                      <TableHead className="text-xs">SAS</TableHead>
-                      <TableHead className="text-xs">OSC</TableHead>
-                      <TableHead className="text-xs">Nome Fantasia</TableHead>
-                      <TableHead className="text-xs">Tipologia</TableHead>
-                      <TableHead className="text-xs">Vagas</TableHead>
-                      <TableHead className="text-xs">Repasse</TableHead>
-                      <TableHead className="text-xs">Início</TableHead>
-                      <TableHead className="text-xs">Término</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {preview.slice(0, 50).map((row, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
-                        <TableCell className="text-xs">{row.regiao || "—"}</TableCell>
-                        <TableCell className="text-xs">{row.sas || "—"}</TableCell>
-                        <TableCell className="text-xs max-w-[180px] truncate" title={row.osc ?? ""}>{row.osc || "—"}</TableCell>
-                        <TableCell className="text-xs max-w-[150px] truncate">{row.nomeFantasia || "—"}</TableCell>
-                        <TableCell className="text-xs max-w-[150px] truncate" title={row.tipologia ?? ""}>{row.tipologia || "—"}</TableCell>
-                        <TableCell className="text-xs text-right">{row.totalVagasHomologadas ?? "—"}</TableCell>
-                        <TableCell className="text-xs text-right">
-                          {row.totalRepasse ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(row.totalRepasse) : "—"}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {row.inicioVigencia ? new Date(row.inicioVigencia).toLocaleDateString("pt-BR") : "—"}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {row.terminoVigencia ? new Date(row.terminoVigencia).toLocaleDateString("pt-BR") : "—"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {preview.length > 50 && (
-                <p className="text-xs text-muted-foreground text-center py-2 border-t">
-                  Mostrando 50 de {preview.length} registros
-                </p>
-              )}
+            <CardContent>
+              <RadioGroup value={importMode} onValueChange={(v) => setImportMode(v as ImportMode)} className="space-y-3">
+                <div className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-colors ${importMode === "upsert" ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"}`}
+                  onClick={() => setImportMode("upsert")}>
+                  <RadioGroupItem value="upsert" id="upsert" className="mt-0.5" />
+                  <div>
+                    <Label htmlFor="upsert" className="font-semibold cursor-pointer flex items-center gap-2">
+                      <RefreshCw className="h-4 w-4 text-primary" />
+                      Atualização Mensal (Recomendado)
+                    </Label>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Atualiza registros existentes e insere novos. Usa o número do processo como chave única.
+                      Ideal para a planilha mensal da SMADS — mantém o histórico e não duplica dados.
+                    </p>
+                  </div>
+                </div>
+                <div className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-colors ${importMode === "insert" ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"}`}
+                  onClick={() => setImportMode("insert")}>
+                  <RadioGroupItem value="insert" id="insert" className="mt-0.5" />
+                  <div>
+                    <Label htmlFor="insert" className="font-semibold cursor-pointer flex items-center gap-2">
+                      <Plus className="h-4 w-4 text-orange-500" />
+                      Inserção Direta
+                    </Label>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Insere todos os registros como novos, sem verificar duplicatas.
+                      Use apenas para adicionar dados complementares que não existem na base.
+                    </p>
+                  </div>
+                </div>
+              </RadioGroup>
             </CardContent>
           </Card>
+        )}
 
-          <div className="flex justify-end gap-3">
-            <Button
-              variant="outline"
-              onClick={() => { setImportStatus("idle"); setPreview([]); setFileName(""); }}
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleImport}
-              disabled={bulkImport.isPending}
-              className="gap-2"
-            >
-              {bulkImport.isPending ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Importando...</>
+        {/* Upload Area */}
+        {importStatus === "idle" || importStatus === "error" ? (
+          <Card className="shadow-sm">
+            <CardContent className="p-6">
+              <div
+                className={`border-2 border-dashed rounded-xl p-12 text-center transition-colors cursor-pointer ${
+                  isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30"
+                }`}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                onClick={() => fileRef.current?.click()}
+              >
+                <FileSpreadsheet className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-base font-medium text-foreground">Arraste e solte o arquivo aqui</p>
+                <p className="text-sm text-muted-foreground mt-1">ou clique para selecionar</p>
+                <p className="text-xs text-muted-foreground mt-3">Formatos aceitos: .xlsx, .xls</p>
+                <Button className="mt-4 gap-2" variant="outline">
+                  <Upload className="w-4 h-4" /> Selecionar Arquivo
+                </Button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".xlsx,.xls"
+                  className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f); }}
+                />
+              </div>
+
+              <div className="mt-5 p-4 bg-muted/50 rounded-lg">
+                <p className="text-xs font-semibold text-foreground mb-2">Colunas esperadas na planilha:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {["Região", "Rede de Proteção", "SAS", "Processo Atual", "OSC", "CNPJ", "Tipologia",
+                    "Nome Fantasia", "Total de Vagas HOMOLOGADAS", "Início da Vigência",
+                    "Término da Vigência", "Total do Repasse"].map((col) => (
+                    <Badge key={col} variant="secondary" className="text-xs">{col}</Badge>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : importStatus === "success" && importResult ? (
+          <Card className="shadow-sm border-green-200">
+            <CardContent className="py-12 text-center">
+              <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" />
+              <h3 className="text-lg font-semibold text-foreground">Importação concluída!</h3>
+              {"updated" in importResult ? (
+                <div className="flex justify-center gap-6 mt-4">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">{importResult.inserted}</div>
+                    <div className="text-xs text-muted-foreground">Novos registros</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-blue-600">{importResult.updated}</div>
+                    <div className="text-xs text-muted-foreground">Atualizados</div>
+                  </div>
+                  {importResult.errors > 0 && (
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-red-500">{importResult.errors}</div>
+                      <div className="text-xs text-muted-foreground">Erros</div>
+                    </div>
+                  )}
+                </div>
               ) : (
-                <><Upload className="w-4 h-4" /> Confirmar Importação ({preview.length} registros)</>
+                <p className="text-muted-foreground text-sm mt-1">
+                  {importResult.inserted} registros inseridos com sucesso.
+                </p>
               )}
-            </Button>
+              <Button className="mt-6" onClick={reset}>Importar outro arquivo</Button>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {/* Preview */}
+        {importStatus === "preview" && preview.length > 0 && (
+          <div className="space-y-4">
+            <Card className="shadow-sm border-blue-100">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  {importMode === "upsert" ? (
+                    <RefreshCw className="h-5 w-5 text-primary shrink-0" />
+                  ) : (
+                    <Plus className="h-5 w-5 text-orange-500 shrink-0" />
+                  )}
+                  <div>
+                    <p className="text-sm font-semibold">
+                      {importMode === "upsert" ? "Modo: Atualização Mensal" : "Modo: Inserção Direta"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {importMode === "upsert"
+                        ? "Registros com mesmo número de processo serão atualizados. Novos processos serão inseridos."
+                        : "Todos os registros serão inseridos como novos, independente de duplicatas."}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                    <FileSpreadsheet className="w-4 h-4 text-primary" />
+                    Prévia dos dados — {fileName}
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">{preview.length} registros</Badge>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={reset}>
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-muted/80 backdrop-blur">
+                      <TableRow>
+                        <TableHead className="text-xs">#</TableHead>
+                        <TableHead className="text-xs">Processo</TableHead>
+                        <TableHead className="text-xs">Região</TableHead>
+                        <TableHead className="text-xs">SAS</TableHead>
+                        <TableHead className="text-xs">OSC</TableHead>
+                        <TableHead className="text-xs">Nome Fantasia</TableHead>
+                        <TableHead className="text-xs">Tipologia</TableHead>
+                        <TableHead className="text-xs">Vagas</TableHead>
+                        <TableHead className="text-xs">Repasse</TableHead>
+                        <TableHead className="text-xs">Início</TableHead>
+                        <TableHead className="text-xs">Término</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {preview.slice(0, 50).map((row, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
+                          <TableCell className="text-xs font-mono max-w-[120px] truncate">{row.processoAtual || "—"}</TableCell>
+                          <TableCell className="text-xs">{row.regiao || "—"}</TableCell>
+                          <TableCell className="text-xs">{row.sas || "—"}</TableCell>
+                          <TableCell className="text-xs max-w-[180px] truncate" title={row.osc ?? ""}>{row.osc || "—"}</TableCell>
+                          <TableCell className="text-xs max-w-[150px] truncate">{row.nomeFantasia || "—"}</TableCell>
+                          <TableCell className="text-xs max-w-[150px] truncate" title={row.tipologia ?? ""}>{row.tipologia || "—"}</TableCell>
+                          <TableCell className="text-xs text-right">{row.totalVagasHomologadas ?? "—"}</TableCell>
+                          <TableCell className="text-xs text-right">
+                            {row.totalRepasse ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(row.totalRepasse) : "—"}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.inicioVigencia ? new Date(row.inicioVigencia).toLocaleDateString("pt-BR") : "—"}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.terminoVigencia ? new Date(row.terminoVigencia).toLocaleDateString("pt-BR") : "—"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {preview.length > 50 && (
+                  <p className="text-xs text-muted-foreground text-center py-2 border-t">
+                    Mostrando 50 de {preview.length} registros
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={reset}>Cancelar</Button>
+              <Button onClick={handleImport} disabled={isLoading} className="gap-2">
+                {isLoading ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Processando...</>
+                ) : importMode === "upsert" ? (
+                  <><RefreshCw className="w-4 h-4" /> Atualizar Base ({preview.length} registros)</>
+                ) : (
+                  <><Upload className="w-4 h-4" /> Inserir Registros ({preview.length})</>
+                )}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </DashboardLayout>
   );
 }

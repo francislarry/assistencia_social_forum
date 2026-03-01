@@ -343,6 +343,82 @@ export async function deleteNotaMes(id: number) {
   if (!db) throw new Error("DB not available");
   await db.delete(notasMes).where(eq(notasMes.id, id));
 }
+// ---- Gerenciamento de Usuários ----
+
+export async function listUsers() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    role: users.role,
+    loginMethod: users.loginMethod,
+    createdAt: users.createdAt,
+    lastSignedIn: users.lastSignedIn,
+  }).from(users).orderBy(asc(users.createdAt));
+}
+
+export async function updateUserRole(userId: number, role: "admin" | "user") {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(users).set({ role }).where(eq(users.id, userId));
+}
+
+// ---- Upsert inteligente de serviços (importação mensal) ----
+
+export interface UpsertResult {
+  inserted: number;
+  updated: number;
+  unchanged: number;
+  errors: number;
+}
+
+export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Promise<UpsertResult> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+
+  let inserted = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let errors = 0;
+
+  const BATCH = 50;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const batch = rows.slice(i, i + BATCH);
+    for (const row of batch) {
+      try {
+        // Chave única: processoAtual + cnpj
+        const key = row.processoAtual?.trim();
+        if (!key) {
+          // Sem chave: inserir como novo
+          await db.insert(servicos).values(row);
+          inserted++;
+          continue;
+        }
+
+        const existing = await db
+          .select({ id: servicos.id })
+          .from(servicos)
+          .where(eq(servicos.processoAtual, key))
+          .limit(1);
+
+        if (existing.length === 0) {
+          await db.insert(servicos).values(row);
+          inserted++;
+        } else {
+          await db.update(servicos).set(row).where(eq(servicos.id, existing[0].id));
+          updated++;
+        }
+      } catch {
+        errors++;
+      }
+    }
+  }
+
+  return { inserted, updated, unchanged, errors };
+}
+
 // ---- Opções de filtro ----
 
 export async function getFilterOptions() {

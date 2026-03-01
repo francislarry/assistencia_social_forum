@@ -81,3 +81,15 @@
 - [x] adminProcedure no backend para todas as mutations
 - [x] Frontend mostra botões de edição apenas para admins
 - [x] Dono do projeto promovido a admin automaticamente
+
+## Gerenciamento de Usuários
+- [x] Backend: listar usuários cadastrados (apenas admin)
+- [x] Backend: promover/rebaixar papel de usuário (apenas admin)
+- [x] Página de gerenciamento de usuários com tabela e ações
+- [x] Link na sidebar para página de usuários (visível apenas para admins)
+
+## Importação Inteligente (Atualização Mensal)
+- [x] Backend: importação com upsert (atualiza existentes, insere novos)
+- [x] Identificar registros por processo/CNPJ como chave única
+- [x] Relatório de importação: X atualizados, Y inseridos, Z removidos
+- [x] Opção de substituição total ou atualização incremental

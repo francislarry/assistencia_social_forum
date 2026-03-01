@@ -4,15 +4,6 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-
-// Procedure exclusiva para administradores
-const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== "admin") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Acesso restrito a administradores." });
-  }
-  return next({ ctx });
-});
-
 import {
   bulkInsertServicos,
   createFiltroSalvo,
@@ -31,7 +22,18 @@ import {
   deleteNotaMes,
   listServicos,
   updateServico,
+  listUsers,
+  updateUserRole,
+  upsertServicos,
 } from "./db";
+
+// Procedure exclusiva para administradores
+const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== "admin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Acesso restrito a administradores." });
+  }
+  return next({ ctx });
+});
 
 const ServicoInput = z.object({
   regiao: z.string().nullable().optional(),
@@ -164,6 +166,13 @@ export const appRouter = router({
         return { inserted };
       }),
 
+    upsertImport: adminProcedure
+      .input(z.object({ rows: z.array(BulkServicoRow) }))
+      .mutation(async ({ input }) => {
+        const result = await upsertServicos(input.rows as any);
+        return result;
+      }),
+
     filterOptions: publicProcedure.query(() => getFilterOptions()),
 
     gestorByProcesso: publicProcedure
@@ -196,6 +205,21 @@ export const appRouter = router({
     delete: adminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => deleteNotaMes(input.id)),
+  }),
+
+  // ---- Usuários (gerenciamento) ----
+  usuarios: router({
+    list: adminProcedure.query(() => listUsers()),
+    updateRole: adminProcedure
+      .input(z.object({ userId: z.number(), role: z.enum(["admin", "user"]) }))
+      .mutation(async ({ input, ctx }) => {
+        // Impede que o admin remova a própria permissão
+        if (input.userId === ctx.user.id && input.role !== "admin") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Você não pode remover seu próprio papel de administrador." });
+        }
+        await updateUserRole(input.userId, input.role);
+        return { success: true };
+      }),
   }),
 
   // ---- Filtros Salvos ----

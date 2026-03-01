@@ -13,6 +13,7 @@ import Gestores from "./pages/Gestores";
 import Alertas from "./pages/Alertas";
 import Importar from "./pages/Importar";
 import ObsMes from "./pages/ObsMes";
+import Usuarios from "./pages/Usuarios";
 
 function Router() {
   return (
@@ -27,6 +28,7 @@ function Router() {
         <Route path="/alertas" component={Alertas} />
         <Route path="/importar" component={Importar} />
         <Route path="/obs-mes" component={ObsMes} />
+        <Route path="/usuarios" component={Usuarios} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

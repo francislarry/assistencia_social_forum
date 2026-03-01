@@ -29,6 +29,7 @@ import {
   LogOut,
   MessageSquare,
   PanelLeft,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -37,12 +38,13 @@ import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-  { icon: Building2, label: "Serviços", path: "/servicos" },
-  { icon: AlertTriangle, label: "Alertas de Vencimento", path: "/alertas" },
-  { icon: Users, label: "Gestores", path: "/gestores" },
-  { icon: MessageSquare, label: "Obs. do Mês", path: "/obs-mes" },
-  { icon: FileSpreadsheet, label: "Importar Planilha", path: "/importar" },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/", adminOnly: false },
+  { icon: Building2, label: "Serviços", path: "/servicos", adminOnly: false },
+  { icon: AlertTriangle, label: "Alertas de Vencimento", path: "/alertas", adminOnly: false },
+  { icon: Users, label: "Gestores", path: "/gestores", adminOnly: false },
+  { icon: MessageSquare, label: "Obs. do Mês", path: "/obs-mes", adminOnly: false },
+  { icon: FileSpreadsheet, label: "Importar Planilha", path: "/importar", adminOnly: true },
+  { icon: ShieldCheck, label: "Usuários", path: "/usuarios", adminOnly: true },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -148,7 +150,7 @@ function DashboardLayoutContent({
 
           <SidebarContent className="gap-0 pt-2">
             <SidebarMenu className="px-2 py-1 gap-0.5">
-              {menuItems.map((item) => {
+              {menuItems.filter(item => !item.adminOnly || user?.role === "admin").map((item) => {
                 const isActive =
                   item.path === "/"
                     ? location === "/"
