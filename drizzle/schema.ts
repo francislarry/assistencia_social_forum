@@ -151,3 +151,30 @@ export const contratos = mysqlTable("contratos", {
 
 export type Contrato = typeof contratos.$inferSelect;
 export type InsertContrato = typeof contratos.$inferInsert;
+
+// Inscrições no Conselho Municipal de Assistência Social (COMAS)
+export const inscricoesComas = mysqlTable("inscricoes_comas", {
+  id: int("id").autoincrement().primaryKey(),
+  inscricao: varchar("inscricao", { length: 64 }).notNull().unique(), // ex: 1/2011-ORG
+  tipoInscricao: varchar("tipoInscricao", { length: 32 }), // ENTIDADE, SERVIÇO, PROGRAMA, PROJETO, BENEFICIO
+  status: varchar("status", { length: 32 }), // INSCRITA
+  nome: text("nome"),
+  cnpj: varchar("cnpj", { length: 32 }),
+  cnpjFilial: text("cnpjFilial"),
+  descricao: text("descricao"),
+  sas: varchar("sas", { length: 128 }),
+  resolucaoInscricao: text("resolucaoInscricao"),
+  resolucaoAlteracao: text("resolucaoAlteracao"),
+  resolucaoManutencoes: text("resolucaoManutencoes"),
+  statusManutencao: varchar("statusManutencao", { length: 32 }), // REGULAR, IRREGULAR
+  proximaManutencao: int("proximaManutencao"), // ano
+  historicoEntrega: text("historicoEntrega"),
+  enderecoSede: text("enderecoSede"),
+  enderecoFilial: text("enderecoFilial"),
+  email: text("email"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type InscricaoComas = typeof inscricoesComas.$inferSelect;
+export type InsertInscricaoComas = typeof inscricoesComas.$inferInsert;

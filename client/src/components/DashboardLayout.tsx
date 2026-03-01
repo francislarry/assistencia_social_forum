@@ -34,6 +34,7 @@ import {
   FileText,
   BarChart2,
   Upload,
+  ClipboardList,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -58,6 +59,14 @@ const menuSections = [
       { icon: BarChart2, label: "Dashboard Contratos", path: "/contratos-dashboard", adminOnly: false },
       { icon: FileText, label: "Contratos", path: "/contratos", adminOnly: false },
       { icon: Upload, label: "Importar Contratos", path: "/importar-contratos", adminOnly: true },
+    ],
+  },
+  {
+    label: "Inscrições COMAS",
+    items: [
+      { icon: BarChart2, label: "Dashboard COMAS", path: "/comas-dashboard", adminOnly: false },
+      { icon: ClipboardList, label: "Inscrições", path: "/comas", adminOnly: false },
+      { icon: Upload, label: "Importar COMAS", path: "/importar-comas", adminOnly: true },
     ],
   },
   {

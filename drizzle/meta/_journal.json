@@ -29,6 +29,20 @@
       "when": 1772381323194,
       "tag": "0003_loving_starjammers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1772382413943,
+      "tag": "0004_absurd_nightcrawler",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1772382474649,
+      "tag": "0005_careless_doctor_spectrum",
+      "breakpoints": true
     }
   ]
 }

@@ -30,6 +30,11 @@ import {
   getContratosDashboardStats,
   getContratoFilterOptions,
   upsertContratos,
+  listInscricoesComas,
+  getInscricaoComas,
+  getComasDashboardStats,
+  getComasFilterOptions,
+  upsertInscricoesComas,
 } from "./db";
 
 // Procedure exclusiva para administradores
@@ -277,6 +282,48 @@ export const appRouter = router({
         }))
       }))
       .mutation(({ input }) => upsertContratos(input.rows as any)),
+  }),
+  // ---- Inscrições COMAS ----
+  comas: router({
+    list: publicProcedure
+      .input(z.object({
+        search: z.string().optional(),
+        tipoInscricao: z.string().optional(),
+        statusManutencao: z.string().optional(),
+        sas: z.string().optional(),
+        proximaManutencao: z.number().optional(),
+        page: z.number().default(1),
+        pageSize: z.number().default(20),
+      }))
+      .query(({ input }) => listInscricoesComas(input)),
+    get: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .query(({ input }) => getInscricaoComas(input.id)),
+    dashboardStats: publicProcedure.query(() => getComasDashboardStats()),
+    filterOptions: publicProcedure.query(() => getComasFilterOptions()),
+    importar: adminProcedure
+      .input(z.object({
+        rows: z.array(z.object({
+          inscricao: z.string(),
+          tipoInscricao: z.string().nullable().optional(),
+          status: z.string().nullable().optional(),
+          nome: z.string().nullable().optional(),
+          cnpj: z.string().nullable().optional(),
+          cnpjFilial: z.string().nullable().optional(),
+          descricao: z.string().nullable().optional(),
+          sas: z.string().nullable().optional(),
+          resolucaoInscricao: z.string().nullable().optional(),
+          resolucaoAlteracao: z.string().nullable().optional(),
+          resolucaoManutencoes: z.string().nullable().optional(),
+          statusManutencao: z.string().nullable().optional(),
+          proximaManutencao: z.number().nullable().optional(),
+          historicoEntrega: z.string().nullable().optional(),
+          enderecoSede: z.string().nullable().optional(),
+          enderecoFilial: z.string().nullable().optional(),
+          email: z.string().nullable().optional(),
+        }))
+      }))
+      .mutation(({ input }) => upsertInscricoesComas(input.rows as any)),
   }),
 });
 export type AppRouter = typeof appRouter;

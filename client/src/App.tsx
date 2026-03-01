@@ -18,6 +18,10 @@ import Contratos from "@/pages/Contratos";
 import ContratoDetalhe from "@/pages/ContratoDetalhe";
 import ContratosDashboard from "@/pages/ContratosDashboard";
 import ImportarContratos from "@/pages/ImportarContratos";
+import Comas from "@/pages/Comas";
+import ComasDetalhe from "@/pages/ComasDetalhe";
+import ComasDashboard from "@/pages/ComasDashboard";
+import ImportarComas from "@/pages/ImportarComas";
 
 function Router() {
   return (
@@ -37,6 +41,10 @@ function Router() {
         <Route path="/contratos/:id" component={ContratoDetalhe} />
         <Route path="/contratos-dashboard" component={ContratosDashboard} />
         <Route path="/importar-contratos" component={ImportarContratos} />
+        <Route path="/comas" component={Comas} />
+        <Route path="/comas/:id">{(params) => <ComasDetalhe id={Number(params.id)} />}</Route>
+        <Route path="/comas-dashboard" component={ComasDashboard} />
+        <Route path="/importar-comas" component={ImportarComas} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

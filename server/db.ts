@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, ilike, isNotNull, like, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users } from "../drizzle/schema";
+import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -635,4 +635,155 @@ export async function upsertContratos(rows: (typeof contratos.$inferInsert)[]): 
   }
 
   return { inserted, updated, unchanged, errors };
+}
+
+// ============================================================
+// INSCRIÇÕES COMAS
+// ============================================================
+// inscricoesComas already imported above
+
+export async function listInscricoesComas(params: {
+  search?: string;
+  tipoInscricao?: string;
+  statusManutencao?: string;
+  sas?: string;
+  proximaManutencao?: number;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
+} = {}) {
+  const db = await getDb();
+  if (!db) return { data: [], total: 0 };
+
+  const { search, tipoInscricao, statusManutencao, sas, proximaManutencao,
+    page = 1, pageSize = 20 } = params;
+
+  const conditions: ReturnType<typeof and>[] = [];
+  if (search) {
+    const term = `%${search}%`;
+    conditions.push(
+      or(
+        like(inscricoesComas.nome, term),
+        like(inscricoesComas.cnpj, term),
+        like(inscricoesComas.descricao, term),
+        like(inscricoesComas.inscricao, term),
+        like(inscricoesComas.sas, term),
+      )!
+    );
+  }
+  if (tipoInscricao) conditions.push(eq(inscricoesComas.tipoInscricao, tipoInscricao));
+  if (statusManutencao) conditions.push(eq(inscricoesComas.statusManutencao, statusManutencao));
+  if (sas) conditions.push(like(inscricoesComas.sas, `%${sas}%`));
+  if (proximaManutencao) conditions.push(eq(inscricoesComas.proximaManutencao, proximaManutencao));
+
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const [data, countResult] = await Promise.all([
+    db.select().from(inscricoesComas)
+      .where(where)
+      .orderBy(asc(inscricoesComas.nome))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db.select({ count: count() }).from(inscricoesComas).where(where),
+  ]);
+
+  return { data, total: Number(countResult[0]?.count ?? 0) };
+}
+
+export async function getInscricaoComas(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(inscricoesComas).where(eq(inscricoesComas.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function getComasDashboardStats() {
+  const db = await getDb();
+  if (!db) return null;
+
+  const [totals, porTipo, porStatusManut, alertas] = await Promise.all([
+    db.select({ total: count() }).from(inscricoesComas),
+    db.select({ tipoInscricao: inscricoesComas.tipoInscricao, total: count() })
+      .from(inscricoesComas)
+      .groupBy(inscricoesComas.tipoInscricao)
+      .orderBy(desc(count())),
+    db.select({ statusManutencao: inscricoesComas.statusManutencao, total: count() })
+      .from(inscricoesComas)
+      .groupBy(inscricoesComas.statusManutencao)
+      .orderBy(desc(count())),
+    db.select({
+      id: inscricoesComas.id,
+      nome: inscricoesComas.nome,
+      descricao: inscricoesComas.descricao,
+      statusManutencao: inscricoesComas.statusManutencao,
+      proximaManutencao: inscricoesComas.proximaManutencao,
+      sas: inscricoesComas.sas,
+    })
+      .from(inscricoesComas)
+      .where(
+        or(
+          eq(inscricoesComas.statusManutencao, "IRREGULAR"),
+          and(
+            lte(inscricoesComas.proximaManutencao, new Date().getFullYear()),
+            eq(inscricoesComas.statusManutencao, "REGULAR"),
+          )
+        )!
+      )
+      .orderBy(asc(inscricoesComas.proximaManutencao))
+      .limit(50),
+  ]);
+
+  return {
+    totals: { total: Number(totals[0]?.total ?? 0) },
+    porTipo: porTipo.map(r => ({ tipoInscricao: r.tipoInscricao, total: Number(r.total) })),
+    porStatusManut: porStatusManut.map(r => ({ statusManutencao: r.statusManutencao, total: Number(r.total) })),
+    alertas,
+  };
+}
+
+export async function getComasFilterOptions() {
+  const db = await getDb();
+  if (!db) return { tiposInscricao: [], sasList: [], anosManutencao: [] };
+
+  const [tipos, sasList, anos] = await Promise.all([
+    db.selectDistinct({ v: inscricoesComas.tipoInscricao }).from(inscricoesComas)
+      .where(isNotNull(inscricoesComas.tipoInscricao)).orderBy(asc(inscricoesComas.tipoInscricao)),
+    db.selectDistinct({ v: inscricoesComas.sas }).from(inscricoesComas)
+      .where(isNotNull(inscricoesComas.sas)).orderBy(asc(inscricoesComas.sas)),
+    db.selectDistinct({ v: inscricoesComas.proximaManutencao }).from(inscricoesComas)
+      .where(isNotNull(inscricoesComas.proximaManutencao)).orderBy(asc(inscricoesComas.proximaManutencao)),
+  ]);
+
+  return {
+    tiposInscricao: tipos.map(r => r.v).filter(Boolean) as string[],
+    sasList: sasList.map(r => r.v).filter(Boolean) as string[],
+    anosManutencao: anos.map(r => r.v).filter(Boolean) as number[],
+  };
+}
+
+export async function upsertInscricoesComas(rows: InsertInscricaoComas[]) {
+  const db = await getDb();
+  if (!db) return { inserted: 0, updated: 0, errors: 0 };
+
+  let inserted = 0, updated = 0, errors = 0;
+  for (const row of rows) {
+    if (!row.inscricao) continue;
+    try {
+      const existing = await db.select({ id: inscricoesComas.id })
+        .from(inscricoesComas)
+        .where(eq(inscricoesComas.inscricao, row.inscricao))
+        .limit(1);
+      if (existing.length === 0) {
+        await db.insert(inscricoesComas).values(row);
+        inserted++;
+      } else {
+        await db.update(inscricoesComas).set(row).where(eq(inscricoesComas.id, existing[0].id));
+        updated++;
+      }
+    } catch {
+      errors++;
+    }
+  }
+  return { inserted, updated, errors };
 }

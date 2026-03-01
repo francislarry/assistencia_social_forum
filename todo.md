@@ -114,3 +114,17 @@
 - [x] Frontend: dashboard de contratos (KPIs, gráficos, alertas)
 - [x] Frontend: importação de planilha de contratos
 - [x] Testes unitários para routers de contratos
+
+## Módulo de Inscrições COMAS
+- [x] Schema: tabela `inscricoesComas` com todos os campos normalizados
+- [x] Migração e seed de dados (cruzamento das duas planilhas)
+- [x] Router: listagem com filtros, busca e paginação
+- [x] Router: detalhe da inscrição
+- [x] Router: estatísticas para dashboard COMAS
+- [x] Router: importação de planilha Excel COMAS
+- [x] Frontend: seção "Inscrições COMAS" na sidebar
+- [x] Frontend: tabela de inscrições com filtros e busca
+- [x] Frontend: página de detalhe da inscrição
+- [x] Frontend: dashboard COMAS (KPIs, alertas de manutenção)
+- [x] Frontend: importação de planilha COMAS
+- [x] Testes unitários para routers COMAS

@@ -1,0 +1,1 @@
+ALTER TABLE `inscricoes_comas` MODIFY COLUMN `cnpjFilial` text;
