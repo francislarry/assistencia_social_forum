@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft, Pencil, Building2, MapPin, Calendar, DollarSign,
-  FileText, Users, Home, Phone, User,
+  FileText, Users, Home, Phone, User, Lock,
 } from "lucide-react";
 
 function formatCurrency(v: number | null | undefined) {
@@ -35,11 +35,19 @@ function VigenciaStatus({ terminoVigencia }: { terminoVigencia: Date | string | 
   return <Badge className="bg-green-100 text-green-700 border-green-200">Ativo — {days} dias restantes</Badge>;
 }
 
-function InfoRow({ label, value }: { label: string; value?: string | number | null }) {
+function InfoRow({ label, value, secret }: { label: string; value?: string | number | null; secret?: boolean }) {
   return (
     <div className="grid grid-cols-[160px_1fr] gap-2 py-1.5">
       <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</span>
-      <span className="text-sm text-foreground">{value || "—"}</span>
+      {secret ? (
+        <span className="text-sm flex items-center gap-1.5 text-muted-foreground italic">
+          <Lock className="w-3.5 h-3.5 text-amber-500" />
+          <span className="text-amber-600 font-medium">Sigiloso</span>
+          <span className="text-xs">(visível apenas para administradores)</span>
+        </span>
+      ) : (
+        <span className="text-sm text-foreground">{value || "—"}</span>
+      )}
     </div>
   );
 }
@@ -154,7 +162,11 @@ export default function ServicoDetalhe() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-              <InfoRow label="Endereço" value={servico.enderecoServico} />
+              <InfoRow
+                label="Endereço"
+                value={servico.enderecoServico}
+                secret={!user || user.role !== "admin" ? servico.tipologia?.toUpperCase().includes("SAICA") : false}
+              />
               <Separator />
               <InfoRow label="Distrito" value={servico.distritoInstalacao} />
               <Separator />

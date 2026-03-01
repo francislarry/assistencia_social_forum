@@ -105,12 +105,12 @@ export async function listServicos(filters: ServicoFilters = {}) {
   if (search) {
     conditions.push(
       or(
-        like(servicos.nomeFantasia, `%${search}%`),
-        like(servicos.osc, `%${search}%`),
-        like(servicos.tipologia, `%${search}%`),
-        like(servicos.sas, `%${search}%`),
-        like(servicos.processoAtual, `%${search}%`),
-        like(servicos.termoColaboracao, `%${search}%`)
+        ilike(servicos.nomeFantasia, `%${search}%`),
+        ilike(servicos.osc, `%${search}%`),
+        ilike(servicos.tipologia, `%${search}%`),
+        ilike(servicos.sas, `%${search}%`),
+        ilike(servicos.processoAtual, `%${search}%`),
+        ilike(servicos.termoColaboracao, `%${search}%`)
       )
     );
   }
@@ -285,9 +285,9 @@ export async function listGestores(page = 1, pageSize = 20, search?: string) {
 
   const where = search
     ? or(
-        like(gestores.organizacao, `%${search}%`),
-        like(gestores.gestorParceria, `%${search}%`),
-        like(gestores.sas, `%${search}%`)
+        ilike(gestores.organizacao, `%${search}%`),
+        ilike(gestores.gestorParceria, `%${search}%`),
+        ilike(gestores.sas, `%${search}%`)
       )
     : undefined;
 

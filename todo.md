@@ -96,3 +96,7 @@
 
 ## Bugs
 - [x] Gráfico de repasse mensal por SAS mostrando todos os valores zerados no dashboard
+
+## Correções de Usabilidade e Privacidade
+- [x] Busca por texto case-insensitive (funciona com minúsculas e maiúsculas)
+- [x] Endereço de serviços SAICA oculto para usuários não-administradores (exibe "Sigiloso")
