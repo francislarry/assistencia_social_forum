@@ -25,6 +25,11 @@ import {
   listUsers,
   updateUserRole,
   upsertServicos,
+  listContratos,
+  getContrato,
+  getContratosDashboardStats,
+  getContratoFilterOptions,
+  upsertContratos,
 } from "./db";
 
 // Procedure exclusiva para administradores
@@ -232,6 +237,46 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(({ ctx, input }) => deleteFiltroSalvo(input.id, ctx.user.id)),
   }),
+  // ---- Contratos Administrativos ----
+  contratos: router({
+    list: publicProcedure
+      .input(z.object({
+        search: z.string().optional(),
+        tipoObjeto: z.string().optional(),
+        modalidade: z.string().optional(),
+        contratoOuAta: z.string().optional(),
+        ano: z.number().optional(),
+        vencimentoAte: z.number().optional(),
+        page: z.number().default(1),
+        pageSize: z.number().default(20),
+        sortBy: z.string().optional(),
+        sortDir: z.enum(["asc", "desc"]).optional(),
+      }))
+      .query(({ input }) => listContratos(input)),
+    get: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .query(({ input }) => getContrato(input.id)),
+    dashboardStats: publicProcedure.query(() => getContratosDashboardStats()),
+    filterOptions: publicProcedure.query(() => getContratoFilterOptions()),
+    importar: adminProcedure
+      .input(z.object({
+        rows: z.array(z.object({
+          processoSei: z.string().nullable().optional(),
+          empresa: z.string().nullable().optional(),
+          objetoEspecifico: z.string().nullable().optional(),
+          objetoDetalhado: z.string().nullable().optional(),
+          tipoObjeto: z.string().nullable().optional(),
+          instrumento: z.string().nullable().optional(),
+          modalidade: z.string().nullable().optional(),
+          contratoOuAta: z.string().nullable().optional(),
+          inicioContrato: z.date().nullable().optional(),
+          terminoVigencia: z.date().nullable().optional(),
+          valor: z.number().nullable().optional(),
+          dotacao: z.string().nullable().optional(),
+          ano: z.number().nullable().optional(),
+        }))
+      }))
+      .mutation(({ input }) => upsertContratos(input.rows as any)),
+  }),
 });
-
 export type AppRouter = typeof appRouter;

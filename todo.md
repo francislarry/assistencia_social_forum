@@ -100,3 +100,17 @@
 ## Correções de Usabilidade e Privacidade
 - [x] Busca por texto case-insensitive (funciona com minúsculas e maiúsculas)
 - [x] Endereço de serviços SAICA oculto para usuários não-administradores (exibe "Sigiloso")
+
+## Módulo de Contratos Administrativos
+- [x] Schema: tabela `contratos` com todos os campos normalizados
+- [x] Migração e seed de dados (2024 do site + 2025 e 2026 das planilhas)
+- [x] Router: listagem com filtros, busca e paginação
+- [x] Router: detalhe do contrato
+- [x] Router: estatísticas para dashboard de contratos
+- [x] Router: importação de planilha Excel de contratos
+- [x] Frontend: seção "Contratos Administrativos" na sidebar (separada de Parcerias)
+- [x] Frontend: tabela de contratos com filtros e busca
+- [x] Frontend: página de detalhe do contrato
+- [x] Frontend: dashboard de contratos (KPIs, gráficos, alertas)
+- [x] Frontend: importação de planilha de contratos
+- [x] Testes unitários para routers de contratos

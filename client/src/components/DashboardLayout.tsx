@@ -31,21 +31,45 @@ import {
   PanelLeft,
   ShieldCheck,
   Users,
+  FileText,
+  BarChart2,
+  Upload,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 
-const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/", adminOnly: false },
-  { icon: Building2, label: "Serviços", path: "/servicos", adminOnly: false },
-  { icon: AlertTriangle, label: "Alertas de Vencimento", path: "/alertas", adminOnly: false },
-  { icon: Users, label: "Gestores", path: "/gestores", adminOnly: false },
-  { icon: MessageSquare, label: "Obs. do Mês", path: "/obs-mes", adminOnly: false },
-  { icon: FileSpreadsheet, label: "Importar Planilha", path: "/importar", adminOnly: true },
-  { icon: ShieldCheck, label: "Usuários", path: "/usuarios", adminOnly: true },
+const menuSections = [
+  {
+    label: "Parcerias OSC",
+    items: [
+      { icon: LayoutDashboard, label: "Dashboard", path: "/", adminOnly: false },
+      { icon: Building2, label: "Serviços", path: "/servicos", adminOnly: false },
+      { icon: AlertTriangle, label: "Alertas de Vencimento", path: "/alertas", adminOnly: false },
+      { icon: Users, label: "Gestores", path: "/gestores", adminOnly: false },
+      { icon: MessageSquare, label: "Obs. do Mês", path: "/obs-mes", adminOnly: false },
+      { icon: FileSpreadsheet, label: "Importar Planilha", path: "/importar", adminOnly: true },
+    ],
+  },
+  {
+    label: "Contratos Administrativos",
+    items: [
+      { icon: BarChart2, label: "Dashboard Contratos", path: "/contratos-dashboard", adminOnly: false },
+      { icon: FileText, label: "Contratos", path: "/contratos", adminOnly: false },
+      { icon: Upload, label: "Importar Contratos", path: "/importar-contratos", adminOnly: true },
+    ],
+  },
+  {
+    label: "Administração",
+    items: [
+      { icon: ShieldCheck, label: "Usuários", path: "/usuarios", adminOnly: true },
+    ],
+  },
 ];
+
+// Flatten for active detection
+const menuItems = menuSections.flatMap(s => s.items);
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
 const DEFAULT_WIDTH = 260;
@@ -148,28 +172,41 @@ function DashboardLayoutContent({
             </div>
           </SidebarHeader>
 
-          <SidebarContent className="gap-0 pt-2">
-            <SidebarMenu className="px-2 py-1 gap-0.5">
-              {menuItems.filter(item => !item.adminOnly || user?.role === "admin").map((item) => {
-                const isActive =
-                  item.path === "/"
-                    ? location === "/"
-                    : location === item.path || location.startsWith(item.path + "/");
-                return (
-                  <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      onClick={() => setLocation(item.path)}
-                      tooltip={item.label}
-                      className="h-9 transition-all font-normal text-sidebar-foreground/80 data-[active=true]:text-sidebar-foreground data-[active=true]:bg-sidebar-accent"
-                    >
-                      <item.icon className={`h-4 w-4 shrink-0 ${isActive ? "text-sidebar-primary" : ""}`} />
-                      <span className="text-sm">{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+          <SidebarContent className="gap-0 pt-2 overflow-y-auto">
+            {menuSections.map((section) => {
+              const visibleItems = section.items.filter(item => !item.adminOnly || user?.role === "admin");
+              if (visibleItems.length === 0) return null;
+              return (
+                <div key={section.label} className="mb-1">
+                  {!isCollapsed && (
+                    <p className="px-4 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
+                      {section.label}
+                    </p>
+                  )}
+                  <SidebarMenu className="px-2 gap-0.5">
+                    {visibleItems.map((item) => {
+                      const isActive =
+                        item.path === "/"
+                          ? location === "/"
+                          : location === item.path || location.startsWith(item.path + "/");
+                      return (
+                        <SidebarMenuItem key={item.path}>
+                          <SidebarMenuButton
+                            isActive={isActive}
+                            onClick={() => setLocation(item.path)}
+                            tooltip={item.label}
+                            className="h-9 transition-all font-normal text-sidebar-foreground/80 data-[active=true]:text-sidebar-foreground data-[active=true]:bg-sidebar-accent"
+                          >
+                            <item.icon className={`h-4 w-4 shrink-0 ${isActive ? "text-sidebar-primary" : ""}`} />
+                            <span className="text-sm">{item.label}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </div>
+              );
+            })}
           </SidebarContent>
 
           <SidebarFooter className="p-3 border-t border-sidebar-border">

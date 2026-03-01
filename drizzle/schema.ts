@@ -128,3 +128,26 @@ export const filtrosSalvos = mysqlTable("filtros_salvos", {
 
 export type FiltroSalvo = typeof filtrosSalvos.$inferSelect;
 export type InsertFiltroSalvo = typeof filtrosSalvos.$inferInsert;
+
+// Contratos Administrativos
+export const contratos = mysqlTable("contratos", {
+  id: int("id").autoincrement().primaryKey(),
+  processoSei: varchar("processoSei", { length: 128 }),
+  empresa: text("empresa"),
+  objetoEspecifico: varchar("objetoEspecifico", { length: 256 }),
+  objetoDetalhado: text("objetoDetalhado"),
+  tipoObjeto: varchar("tipoObjeto", { length: 128 }),
+  instrumento: text("instrumento"),
+  modalidade: text("modalidade"),
+  contratoOuAta: varchar("contratoOuAta", { length: 32 }),
+  inicioContrato: timestamp("inicioContrato"),
+  terminoVigencia: timestamp("terminoVigencia"),
+  valor: double("valor"),
+  dotacao: text("dotacao"),
+  ano: int("ano"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Contrato = typeof contratos.$inferSelect;
+export type InsertContrato = typeof contratos.$inferInsert;

@@ -13,7 +13,11 @@ import Gestores from "./pages/Gestores";
 import Alertas from "./pages/Alertas";
 import Importar from "./pages/Importar";
 import ObsMes from "./pages/ObsMes";
-import Usuarios from "./pages/Usuarios";
+import Usuarios from "@/pages/Usuarios";
+import Contratos from "@/pages/Contratos";
+import ContratoDetalhe from "@/pages/ContratoDetalhe";
+import ContratosDashboard from "@/pages/ContratosDashboard";
+import ImportarContratos from "@/pages/ImportarContratos";
 
 function Router() {
   return (
@@ -29,6 +33,10 @@ function Router() {
         <Route path="/importar" component={Importar} />
         <Route path="/obs-mes" component={ObsMes} />
         <Route path="/usuarios" component={Usuarios} />
+        <Route path="/contratos" component={Contratos} />
+        <Route path="/contratos/:id" component={ContratoDetalhe} />
+        <Route path="/contratos-dashboard" component={ContratosDashboard} />
+        <Route path="/importar-contratos" component={ImportarContratos} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, ilike, isNotNull, like, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, filtrosSalvos, gestores, notasMes, obsMes, servicos, users } from "../drizzle/schema";
+import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -440,4 +440,199 @@ export async function getFilterOptions() {
     tipologias: tipologias.map((r) => r.value).filter(Boolean),
     tipoCelebracao: tipoCelebracao.map((r) => r.value?.trim()).filter(Boolean),
   };
+}
+
+// ---- Contratos Administrativos ----
+
+export interface ContratoFilters {
+  search?: string;
+  tipoObjeto?: string;
+  modalidade?: string;
+  contratoOuAta?: string;
+  ano?: number;
+  vencimentoAte?: number; // dias
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
+}
+
+export async function listContratos(filters: ContratoFilters = {}) {
+  const db = await getDb();
+  if (!db) return { data: [], total: 0 };
+
+  const {
+    search,
+    tipoObjeto,
+    modalidade,
+    contratoOuAta,
+    ano,
+    vencimentoAte,
+    page = 1,
+    pageSize = 20,
+    sortBy = "id",
+    sortDir = "desc",
+  } = filters;
+
+  const conditions = [];
+
+  if (search) {
+    conditions.push(
+      or(
+        ilike(contratos.empresa, `%${search}%`),
+        ilike(contratos.objetoEspecifico, `%${search}%`),
+        ilike(contratos.processoSei, `%${search}%`),
+        ilike(contratos.modalidade, `%${search}%`)
+      )
+    );
+  }
+  if (tipoObjeto && tipoObjeto !== "all") conditions.push(ilike(contratos.tipoObjeto, `%${tipoObjeto}%`));
+  if (modalidade && modalidade !== "all") conditions.push(ilike(contratos.modalidade, `%${modalidade}%`));
+  if (contratoOuAta && contratoOuAta !== "all") conditions.push(eq(contratos.contratoOuAta, contratoOuAta));
+  if (ano) conditions.push(eq(contratos.ano, ano));
+  if (vencimentoAte) {
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + vencimentoAte);
+    conditions.push(
+      and(
+        isNotNull(contratos.terminoVigencia),
+        lte(contratos.terminoVigencia, futureDate)
+      )
+    );
+  }
+
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const validSortCols: Record<string, any> = {
+    id: contratos.id,
+    empresa: contratos.empresa,
+    objetoEspecifico: contratos.objetoEspecifico,
+    valor: contratos.valor,
+    inicioContrato: contratos.inicioContrato,
+    terminoVigencia: contratos.terminoVigencia,
+    ano: contratos.ano,
+  };
+  const sortCol = validSortCols[sortBy] ?? contratos.id;
+  const orderFn = sortDir === "desc" ? desc : asc;
+
+  const [totalResult, data] = await Promise.all([
+    db.select({ count: count() }).from(contratos).where(where),
+    db.select().from(contratos).where(where).orderBy(orderFn(sortCol)).limit(pageSize).offset((page - 1) * pageSize),
+  ]);
+
+  return { data, total: totalResult[0]?.count ?? 0 };
+}
+
+export async function getContrato(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(contratos).where(eq(contratos.id, id)).limit(1);
+  return result[0] ?? null;
+}
+
+export async function getContratosDashboardStats() {
+  const db = await getDb();
+  if (!db) return null;
+
+  const [totals] = await db.select({
+    totalContratos: count(),
+    valorTotal: sql<number>`SUM(${contratos.valor})`,
+  }).from(contratos);
+
+  const porTipoObjeto = await db
+    .select({ tipoObjeto: contratos.tipoObjeto, total: count(), valor: sql<number>`SUM(${contratos.valor})` })
+    .from(contratos)
+    .where(isNotNull(contratos.tipoObjeto))
+    .groupBy(contratos.tipoObjeto)
+    .orderBy(desc(count()));
+
+  const porAno = await db
+    .select({ ano: contratos.ano, total: count(), valor: sql<number>`SUM(${contratos.valor})` })
+    .from(contratos)
+    .where(isNotNull(contratos.ano))
+    .groupBy(contratos.ano)
+    .orderBy(asc(contratos.ano));
+
+  const porTipo = await db
+    .select({ contratoOuAta: contratos.contratoOuAta, total: count() })
+    .from(contratos)
+    .groupBy(contratos.contratoOuAta)
+    .orderBy(desc(count()));
+
+  // Alertas: contratos vencendo em até 90 dias
+  const hoje = new Date();
+  const em90dias = new Date();
+  em90dias.setDate(hoje.getDate() + 90);
+
+  const alertas = await db
+    .select()
+    .from(contratos)
+    .where(
+      and(
+        isNotNull(contratos.terminoVigencia),
+        lte(contratos.terminoVigencia, em90dias)
+      )
+    )
+    .orderBy(asc(contratos.terminoVigencia))
+    .limit(50);
+
+  return { totals, porTipoObjeto, porAno, porTipo, alertas };
+}
+
+export async function getContratoFilterOptions() {
+  const db = await getDb();
+  if (!db) return { tiposObjeto: [], anos: [], tiposInstrumento: [] };
+
+  const [tiposObjeto, anos] = await Promise.all([
+    db.selectDistinct({ value: contratos.tipoObjeto }).from(contratos).where(isNotNull(contratos.tipoObjeto)).orderBy(asc(contratos.tipoObjeto)),
+    db.selectDistinct({ value: contratos.ano }).from(contratos).where(isNotNull(contratos.ano)).orderBy(asc(contratos.ano)),
+  ]);
+
+  return {
+    tiposObjeto: tiposObjeto.map((r) => r.value).filter(Boolean) as string[],
+    anos: anos.map((r) => r.value).filter(Boolean) as number[],
+  };
+}
+
+export async function upsertContratos(rows: (typeof contratos.$inferInsert)[]): Promise<UpsertResult> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+
+  let inserted = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let errors = 0;
+
+  const BATCH = 50;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const batch = rows.slice(i, i + BATCH);
+    for (const row of batch) {
+      try {
+        const key = row.processoSei?.trim();
+        const anoRow = row.ano;
+        if (!key) {
+          await db.insert(contratos).values(row);
+          inserted++;
+          continue;
+        }
+        const existing = await db
+          .select({ id: contratos.id })
+          .from(contratos)
+          .where(and(eq(contratos.processoSei, key), anoRow ? eq(contratos.ano, anoRow) : undefined))
+          .limit(1);
+
+        if (existing.length === 0) {
+          await db.insert(contratos).values(row);
+          inserted++;
+        } else {
+          await db.update(contratos).set(row).where(eq(contratos.id, existing[0].id));
+          updated++;
+        }
+      } catch {
+        errors++;
+      }
+    }
+  }
+
+  return { inserted, updated, unchanged, errors };
 }
