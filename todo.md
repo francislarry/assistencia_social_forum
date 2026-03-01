@@ -151,3 +151,6 @@
 
 ## Sigilo de Endereço Ampliado
 - [x] Estender sigilo de endereço para: CASA DE PASSAGEM PARA MULHERES VÍTIMAS DE VIOLÊNCIA DOMÉSTICA E FAMILIAR (CPMSV), CENTRO DE ACOLHIDA PARA MULHERES EM SITUAÇÃO DE VIOLÊNCIA e SERVIÇO DE PROTEÇÃO SOCIAL ÀS CRIANÇAS E ADOLESCENTES VÍTIMAS DE VIOLÊNCIA (SPSCAVV)
+
+## Melhorias de Usabilidade (Filtros)
+- [x] Página Serviços: filtros sempre visíveis (sem toggle de mostrar/ocultar)

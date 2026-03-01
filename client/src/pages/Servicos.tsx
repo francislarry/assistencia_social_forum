@@ -51,7 +51,6 @@ import {
   Download,
   Bookmark,
   X,
-  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -99,7 +98,6 @@ export default function Servicos() {
   const [sortBy, setSortBy] = useState("id");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
   const [saveFilterName, setSaveFilterName] = useState("");
   const [showSaveFilter, setShowSaveFilter] = useState(false);
 
@@ -230,25 +228,14 @@ export default function Servicos() {
                 </button>
               )}
             </div>
-            <Button
-              variant={showFilters ? "default" : "outline"}
-              size="sm"
-              onClick={() => setShowFilters(!showFilters)}
-              className="gap-1.5 shrink-0"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Filtros
-              {hasActiveFilters && <Badge className="ml-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center">!</Badge>}
-            </Button>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1.5 shrink-0 text-muted-foreground">
-                <X className="w-3.5 h-3.5" /> Limpar
+                <X className="w-3.5 h-3.5" /> Limpar filtros
               </Button>
             )}
           </div>
 
-          {showFilters && (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
               <Select value={regiao} onValueChange={(v) => { setRegiao(v); setPage(1); }}>
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue placeholder="Região" />
@@ -310,8 +297,7 @@ export default function Servicos() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          )}
+          </div>
 
           {/* Filtros Salvos */}
           {user?.role === "admin" && filtrosSalvos && filtrosSalvos.length > 0 && (
