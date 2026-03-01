@@ -108,7 +108,7 @@ export default function ServicoDetalhe() {
             </div>
           </div>
         </div>
-        {user && (
+        {user?.role === "admin" && (
           <Button size="sm" onClick={() => setLocation(`/servicos/${id}/editar`)} className="gap-1.5 shrink-0">
             <Pencil className="w-3.5 h-3.5" /> Editar
           </Button>

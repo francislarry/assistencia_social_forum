@@ -52,7 +52,7 @@ export default function ObsMes() {
       </div>
 
       {/* Form */}
-      {user && (
+      {user?.role === "admin" && (
         <Card className="shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold">Nova Observação</CardTitle>
@@ -96,7 +96,7 @@ export default function ObsMes() {
           <CardContent className="py-16 text-center">
             <MessageSquare className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">Nenhuma observação registrada ainda.</p>
-            {user && <p className="text-xs text-muted-foreground mt-1">Use o formulário acima para adicionar a primeira.</p>}
+            {user?.role === "admin" && <p className="text-xs text-muted-foreground mt-1">Use o formulário acima para adicionar a primeira.</p>}
           </CardContent>
         </Card>
       ) : (
@@ -120,7 +120,7 @@ export default function ObsMes() {
                       )}
                     </div>
                   </div>
-                  {user && (
+                  {user?.role === "admin" && (
                     <Button
                       variant="ghost"
                       size="sm"

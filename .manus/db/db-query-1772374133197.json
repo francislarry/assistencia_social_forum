@@ -1,0 +1,26 @@
+{
+  "query": "SELECT id, openId, name, email, role, createdAt FROM users ORDER BY createdAt ASC LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT id, openId, name, email, role, createdAt FROM users ORDER BY createdAt ASC LIMIT 10;",
+  "rows": [
+    {
+      "id": "1",
+      "openId": "QF8BkFosTGSx8gXNE8GKBb",
+      "name": "Francis Larry",
+      "email": "francislarry@live.com",
+      "role": "admin",
+      "createdAt": "2026-03-01 13:04:11"
+    },
+    {
+      "id": "322",
+      "openId": "n3cqJn6U5NKovPezG5wSqA",
+      "name": "svart stein",
+      "email": "svartstein.corp@gmail.com",
+      "role": "user",
+      "createdAt": "2026-03-01 14:03:01"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\topenId\tname\temail\trole\tcreatedAt\n1\tQF8BkFosTGSx8gXNE8GKBb\tFrancis Larry\tfrancislarry@live.com\tadmin\t2026-03-01 13:04:11\n322\tn3cqJn6U5NKovPezG5wSqA\tsvart stein\tsvartstein.corp@gmail.com\tuser\t2026-03-01 14:03:01\n",
+  "stderr": "",
+  "execution_time_ms": 117
+}

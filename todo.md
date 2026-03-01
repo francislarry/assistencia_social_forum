@@ -76,3 +76,8 @@
 ## Controle de Acesso
 - [x] Consulta e visualização pública (sem login obrigatório)
 - [x] Edição, inserção e exclusão apenas para usuários autenticados
+
+## Controle de Acesso por Papel (Admin/User)
+- [x] adminProcedure no backend para todas as mutations
+- [x] Frontend mostra botões de edição apenas para admins
+- [x] Dono do projeto promovido a admin automaticamente

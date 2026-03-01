@@ -4,6 +4,15 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+
+// Procedure exclusiva para administradores
+const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== "admin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Acesso restrito a administradores." });
+  }
+  return next({ ctx });
+});
+
 import {
   bulkInsertServicos,
   createFiltroSalvo,
@@ -127,28 +136,28 @@ export const appRouter = router({
         return s;
       }),
 
-    create: protectedProcedure
+    create: adminProcedure
       .input(ServicoInput)
       .mutation(async ({ input }) => {
         await createServico(input as any);
         return { success: true };
       }),
 
-    update: protectedProcedure
+    update: adminProcedure
       .input(z.object({ id: z.number(), data: ServicoInput }))
       .mutation(async ({ input }) => {
         await updateServico(input.id, input.data as any);
         return { success: true };
       }),
 
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await deleteServico(input.id);
         return { success: true };
       }),
 
-    bulkImport: protectedProcedure
+    bulkImport: adminProcedure
       .input(z.object({ rows: z.array(BulkServicoRow) }))
       .mutation(async ({ input }) => {
         const inserted = await bulkInsertServicos(input.rows as any);
@@ -181,10 +190,10 @@ export const appRouter = router({
   // ---- Notas Livres do Mês ----
   notasMes: router({
     list: publicProcedure.query(async () => listNotasMes()),
-    create: protectedProcedure
+    create: adminProcedure
       .input(z.object({ titulo: z.string().nullable().optional(), texto: z.string().min(1) }))
       .mutation(({ ctx, input }) => createNotaMes(input.titulo ?? null, input.texto, ctx.user.name ?? ctx.user.email ?? "Usuário")),
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => deleteNotaMes(input.id)),
   }),
@@ -192,10 +201,10 @@ export const appRouter = router({
   // ---- Filtros Salvos ----
   filtros: router({
     list: protectedProcedure.query(({ ctx }) => listFiltrosSalvos(ctx.user.id)),
-    create: protectedProcedure
+    create: adminProcedure
       .input(z.object({ nome: z.string().min(1), filtros: z.record(z.string(), z.any()) }))
       .mutation(({ ctx, input }) => createFiltroSalvo(ctx.user.id, input.nome, input.filtros)),
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ ctx, input }) => deleteFiltroSalvo(input.id, ctx.user.id)),
   }),

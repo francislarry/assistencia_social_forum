@@ -191,7 +191,7 @@ export default function Servicos() {
           <Button variant="outline" size="sm" onClick={exportCSV} className="gap-1.5">
             <Download className="w-3.5 h-3.5" /> Exportar CSV
           </Button>
-          {user && (
+          {user?.role === "admin" && (
             <Button size="sm" onClick={() => setLocation("/servicos/novo")} className="gap-1.5">
               <Plus className="w-3.5 h-3.5" /> Novo Serviço
             </Button>
@@ -314,7 +314,7 @@ export default function Servicos() {
           )}
 
           {/* Filtros Salvos */}
-          {user && filtrosSalvos && filtrosSalvos.length > 0 && (
+          {user?.role === "admin" && filtrosSalvos && filtrosSalvos.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1 border-t">
               <span className="text-xs text-muted-foreground self-center">Filtros salvos:</span>
               {filtrosSalvos.map((f) => (
@@ -340,7 +340,7 @@ export default function Servicos() {
             </div>
           )}
 
-          {user && hasActiveFilters && (
+          {user?.role === "admin" && hasActiveFilters && (
             <div className="flex items-center gap-2 pt-1 border-t">
               {showSaveFilter ? (
                 <div className="flex items-center gap-2">
@@ -457,7 +457,7 @@ export default function Servicos() {
                           <DropdownMenuItem onClick={() => setLocation(`/servicos/${s.id}`)}>
                             <Eye className="w-3.5 h-3.5 mr-2" /> Ver detalhes
                           </DropdownMenuItem>
-                          {user && (
+                          {user?.role === "admin" && (
                             <>
                               <DropdownMenuItem onClick={() => setLocation(`/servicos/${s.id}/editar`)}>
                                 <Pencil className="w-3.5 h-3.5 mr-2" /> Editar

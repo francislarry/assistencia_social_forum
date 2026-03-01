@@ -147,13 +147,14 @@ export default function Importar() {
     bulkImport.mutate({ rows: preview as any });
   };
 
-  if (!user) {
+  if (user?.role !== "admin") {
     return (
       <div className="p-6">
         <Card className="shadow-sm">
           <CardContent className="py-16 text-center">
             <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">Faça login para importar dados.</p>
+            <p className="text-muted-foreground font-medium">Acesso restrito a administradores.</p>
+            <p className="text-xs text-muted-foreground mt-1">Apenas administradores podem importar dados.</p>
           </CardContent>
         </Card>
       </div>
