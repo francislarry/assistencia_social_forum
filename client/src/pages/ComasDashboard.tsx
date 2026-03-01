@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, CheckCircle, Building2, ClipboardList } from "lucide-react";
+import { FonteOficialAviso } from "@/components/FonteOficialAviso";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 
 const COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#14b8a6"];
@@ -213,6 +214,7 @@ export default function ComasDashboard() {
           </CardContent>
         </Card>
       )}
+      <FonteOficialAviso />
     </div>
   );
 }

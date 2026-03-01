@@ -40,6 +40,7 @@ export default function Contratos() {
   const [tipoObjeto, setTipoObjeto] = useState("all");
   const [contratoOuAta, setContratoOuAta] = useState("all");
   const [ano, setAno] = useState("all");
+  const [vigencia, setVigencia] = useState<"vigentes" | "vencidos" | "todos">("vigentes");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
@@ -50,10 +51,11 @@ export default function Contratos() {
     tipoObjeto: tipoObjeto !== "all" ? tipoObjeto : undefined,
     contratoOuAta: contratoOuAta !== "all" ? contratoOuAta : undefined,
     ano: ano !== "all" ? parseInt(ano) : undefined,
+    vigencia,
     page,
     pageSize: PAGE_SIZE,
     sortBy: "terminoVigencia",
-    sortDir: "asc",
+    sortDir: vigencia === "vencidos" ? "desc" : "asc",
   });
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 1;
@@ -73,6 +75,7 @@ export default function Contratos() {
     setTipoObjeto("all");
     setContratoOuAta("all");
     setAno("all");
+    setVigencia("vigentes");
     setPage(1);
   }
 
@@ -139,7 +142,28 @@ export default function Contratos() {
               </SelectContent>
             </Select>
 
-            {(search || tipoObjeto !== "all" || contratoOuAta !== "all" || ano !== "all") && (
+            {/* Filtro de vigência */}
+            <div className="flex gap-1 rounded-lg border p-1 bg-muted/30">
+              {(["vigentes", "todos", "vencidos"] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => { setVigencia(v); setPage(1); }}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    vigencia === v
+                      ? v === "vencidos"
+                        ? "bg-destructive text-destructive-foreground shadow-sm"
+                        : v === "vigentes"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {v === "vigentes" ? "Vigentes" : v === "vencidos" ? "Vencidos" : "Todos"}
+                </button>
+              ))}
+            </div>
+
+            {(search || tipoObjeto !== "all" || contratoOuAta !== "all" || ano !== "all" || vigencia !== "vigentes") && (
               <Button variant="ghost" size="sm" onClick={resetFilters}>
                 Limpar filtros
               </Button>

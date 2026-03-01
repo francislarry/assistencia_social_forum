@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, isNotNull, like, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, isNotNull, isNull, like, lt, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas } from "../drizzle/schema";
 import { ENV } from "./_core/env";
@@ -451,6 +451,7 @@ export interface ContratoFilters {
   contratoOuAta?: string;
   ano?: number;
   vencimentoAte?: number; // dias
+  vigencia?: "vigentes" | "vencidos" | "todos"; // filtro de vigência
   page?: number;
   pageSize?: number;
   sortBy?: string;
@@ -468,10 +469,11 @@ export async function listContratos(filters: ContratoFilters = {}) {
     contratoOuAta,
     ano,
     vencimentoAte,
+    vigencia = "vigentes", // padrão: mostrar vigentes primeiro
     page = 1,
     pageSize = 20,
-    sortBy = "id",
-    sortDir = "desc",
+    sortBy = "terminoVigencia",
+    sortDir = "asc",
   } = filters;
 
   const conditions = [];
@@ -497,6 +499,22 @@ export async function listContratos(filters: ContratoFilters = {}) {
       and(
         isNotNull(contratos.terminoVigencia),
         lte(contratos.terminoVigencia, futureDate)
+      )
+    );
+  }
+  // Filtro de vigência: vigentes (terminoVigencia >= CURDATE()), vencidos (< CURDATE()), todos
+  if (vigencia === "vigentes") {
+    conditions.push(
+      or(
+        isNull(contratos.terminoVigencia),
+        gte(contratos.terminoVigencia, sql`CURDATE()`)
+      )
+    );
+  } else if (vigencia === "vencidos") {
+    conditions.push(
+      and(
+        isNotNull(contratos.terminoVigencia),
+        lt(contratos.terminoVigencia, sql`CURDATE()`)
       )
     );
   }

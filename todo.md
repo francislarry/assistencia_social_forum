@@ -137,3 +137,9 @@
 - [x] Adicionar campo de prazo/resolução de referência para manutenções do ano
 - [x] Integrar na sidebar do módulo COMAS
 - [x] Testes e checkpoint
+
+## Melhorias de UX e Transparência
+- [x] Componente de aviso de fonte oficial (discreto, reutilizável)
+- [x] Aviso nos dashboards: Parcerias, Contratos e COMAS
+- [x] Contratos: ordenar vigentes primeiro por padrão
+- [x] Contratos: filtro de vigência (Vigentes / Vencidos / Todos)

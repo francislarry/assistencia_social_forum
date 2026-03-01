@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, FileText, TrendingUp, Calendar } from "lucide-react";
+import { FonteOficialAviso } from "@/components/FonteOficialAviso";
 
 function formatCurrency(value: number | null | undefined) {
   if (value == null) return "—";
@@ -194,6 +195,7 @@ export default function ContratosDashboard() {
           </CardContent>
         </Card>
       )}
+      <FonteOficialAviso />
     </div>
   );
 }

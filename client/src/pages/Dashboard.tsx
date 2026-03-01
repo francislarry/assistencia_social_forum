@@ -25,6 +25,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { FonteOficialAviso } from "@/components/FonteOficialAviso";
 
 const COLORS = [
   "oklch(0.42 0.13 243)",
@@ -356,6 +357,7 @@ export default function Dashboard() {
           </ResponsiveContainer>
         </CardContent>
       </Card>
+      <FonteOficialAviso />
     </div>
   );
 }

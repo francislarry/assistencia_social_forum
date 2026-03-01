@@ -252,6 +252,7 @@ export const appRouter = router({
         contratoOuAta: z.string().optional(),
         ano: z.number().optional(),
         vencimentoAte: z.number().optional(),
+        vigencia: z.enum(["vigentes", "vencidos", "todos"]).optional(),
         page: z.number().default(1),
         pageSize: z.number().default(20),
         sortBy: z.string().optional(),
