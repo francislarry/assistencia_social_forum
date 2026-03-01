@@ -35,6 +35,7 @@ import {
   BarChart2,
   Upload,
   ClipboardList,
+  CalendarClock,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -66,6 +67,7 @@ const menuSections = [
     items: [
       { icon: BarChart2, label: "Dashboard COMAS", path: "/comas-dashboard", adminOnly: false },
       { icon: ClipboardList, label: "Inscrições", path: "/comas", adminOnly: false },
+      { icon: CalendarClock, label: "Manutenções do Ano", path: "/comas-manutencoes", adminOnly: false },
       { icon: Upload, label: "Importar COMAS", path: "/importar-comas", adminOnly: true },
     ],
   },

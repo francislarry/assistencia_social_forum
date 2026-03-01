@@ -128,3 +128,12 @@
 - [x] Frontend: dashboard COMAS (KPIs, alertas de manutenção)
 - [x] Frontend: importação de planilha COMAS
 - [x] Testes unitários para routers COMAS
+
+## Resolução COMAS 2547/2025 e Página de Manutenções do Ano
+- [x] Extrair inscrições do Anexo da Resolução 2547/2025 (PDF)
+- [x] Cruzar com banco e identificar inconsistências no campo proximaManutencao
+- [x] Corrigir registros com proximaManutencao incorreto
+- [x] Criar página "Manutenções do Ano" com lista filtrada por ano corrente
+- [x] Adicionar campo de prazo/resolução de referência para manutenções do ano
+- [x] Integrar na sidebar do módulo COMAS
+- [x] Testes e checkpoint
