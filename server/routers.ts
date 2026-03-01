@@ -109,6 +109,7 @@ export const appRouter = router({
           tipologia: z.string().optional(),
           osc: z.string().optional(),
           tipoCelebracao: z.string().optional(),
+          cnpj: z.string().optional(),
           vencimentoAte: z.number().optional(),
           page: z.number().default(1),
           pageSize: z.number().default(20),

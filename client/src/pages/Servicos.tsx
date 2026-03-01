@@ -88,6 +88,7 @@ export default function Servicos() {
   const utils = trpc.useUtils();
 
   const [search, setSearch] = useState("");
+  const [cnpjSearch, setCnpjSearch] = useState("");
   const [regiao, setRegiao] = useState("all");
   const [sas, setSas] = useState("all");
   const [redeProtecao, setRedeProtecao] = useState("all");
@@ -105,6 +106,7 @@ export default function Servicos() {
   const { data: filterOptions } = trpc.servicos.filterOptions.useQuery();
   const { data, isLoading } = trpc.servicos.list.useQuery({
     search: search || undefined,
+    cnpj: cnpjSearch || undefined,
     regiao: regiao === "all" ? undefined : regiao,
     sas: sas === "all" ? undefined : sas,
     redeProtecao: redeProtecao === "all" ? undefined : redeProtecao,
@@ -144,6 +146,7 @@ export default function Servicos() {
 
   const applyFiltroSalvo = (filtros: any) => {
     setSearch(filtros.search || "");
+    setCnpjSearch(filtros.cnpj || "");
     setRegiao(filtros.regiao || "all");
     setSas(filtros.sas || "all");
     setRedeProtecao(filtros.redeProtecao || "all");
@@ -168,10 +171,10 @@ export default function Servicos() {
     URL.revokeObjectURL(url);
   };
 
-  const hasActiveFilters = regiao !== "all" || sas !== "all" || redeProtecao !== "all" || tipologia !== "all" || tipoCelebracao !== "all";
+  const hasActiveFilters = regiao !== "all" || sas !== "all" || redeProtecao !== "all" || tipologia !== "all" || tipoCelebracao !== "all" || !!cnpjSearch;
 
   const clearFilters = () => {
-    setSearch(""); setRegiao("all"); setSas("all"); setRedeProtecao("all"); setTipologia("all"); setTipoCelebracao("all"); setPage(1);
+    setSearch(""); setCnpjSearch(""); setRegiao("all"); setSas("all"); setRedeProtecao("all"); setTipologia("all"); setTipoCelebracao("all"); setPage(1);
   };
 
   return (
@@ -205,9 +208,27 @@ export default function Servicos() {
               <Input
                 placeholder="Buscar por nome, OSC, tipologia, processo..."
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => { setSearch(e.target.value); setCnpjSearch(""); setPage(1); }}
                 className="pl-9"
               />
+            </div>
+            <div className="relative w-56 shrink-0">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground pointer-events-none select-none">CNPJ</span>
+              <Input
+                placeholder="00.000.000/0000-00"
+                value={cnpjSearch}
+                onChange={(e) => { setCnpjSearch(e.target.value); setSearch(""); setPage(1); }}
+                className="pl-12 font-mono text-sm"
+              />
+              {cnpjSearch && (
+                <button
+                  type="button"
+                  onClick={() => { setCnpjSearch(""); setPage(1); }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <Button
               variant={showFilters ? "default" : "outline"}

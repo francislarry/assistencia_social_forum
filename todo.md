@@ -69,3 +69,6 @@
 
 ## Entrega
 - [x] Checkpoint final e publicação
+
+## Melhorias de Busca
+- [x] Campo dedicado de busca por CNPJ na página de Serviços

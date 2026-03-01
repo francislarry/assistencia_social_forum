@@ -72,6 +72,7 @@ export interface ServicoFilters {
   tipologia?: string;
   osc?: string;
   tipoCelebracao?: string;
+  cnpj?: string;
   vencimentoAte?: number; // dias
   page?: number;
   pageSize?: number;
@@ -91,6 +92,7 @@ export async function listServicos(filters: ServicoFilters = {}) {
     tipologia,
     osc,
     tipoCelebracao,
+    cnpj,
     vencimentoAte,
     page = 1,
     pageSize = 20,
@@ -117,6 +119,7 @@ export async function listServicos(filters: ServicoFilters = {}) {
   if (redeProtecao && redeProtecao !== "all") conditions.push(eq(servicos.redeProtecao, redeProtecao));
   if (tipologia && tipologia !== "all") conditions.push(like(servicos.tipologia, `%${tipologia}%`));
   if (osc && osc !== "all") conditions.push(like(servicos.osc, `%${osc}%`));
+  if (cnpj && cnpj.trim()) conditions.push(like(servicos.cnpj, `%${cnpj.trim()}%`));
   if (tipoCelebracao && tipoCelebracao !== "all") {
     conditions.push(like(servicos.tipoCelebracao, `%${tipoCelebracao}%`));
   }
