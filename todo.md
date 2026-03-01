@@ -148,3 +148,6 @@
 - [x] Indicador visual de vigência na tabela de contratos (verde/amarelo/vermelho)
 - [x] Aviso de fonte oficial nas páginas de detalhe (ServicoDetalhe, ContratoDetalhe, ComasDetalhe)
 - [x] KPI "Vencidos" clicável no Dashboard de Contratos (navega para listagem filtrada)
+
+## Sigilo de Endereço Ampliado
+- [x] Estender sigilo de endereço para: CASA DE PASSAGEM PARA MULHERES VÍTIMAS DE VIOLÊNCIA DOMÉSTICA E FAMILIAR (CPMSV), CENTRO DE ACOLHIDA PARA MULHERES EM SITUAÇÃO DE VIOLÊNCIA e SERVIÇO DE PROTEÇÃO SOCIAL ÀS CRIANÇAS E ADOLESCENTES VÍTIMAS DE VIOLÊNCIA (SPSCAVV)

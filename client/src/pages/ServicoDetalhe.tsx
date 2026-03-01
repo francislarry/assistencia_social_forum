@@ -166,7 +166,17 @@ export default function ServicoDetalhe() {
               <InfoRow
                 label="Endereço"
                 value={servico.enderecoServico}
-                secret={!user || user.role !== "admin" ? servico.tipologia?.toUpperCase().includes("SAICA") : false}
+                secret={!user || user.role !== "admin" ? (() => {
+                  const t = servico.tipologia?.toUpperCase() ?? "";
+                  return (
+                    t.includes("SAICA") ||
+                    t.includes("CASA DE PASSAGEM PARA MULHERES") ||
+                    t.includes("CPMSV") ||
+                    t.includes("CENTRO DE ACOLHIDA PARA MULHERES EM SITUA") ||
+                    t.includes("SPSCAVV") ||
+                    t.includes("SERVIÇO DE PROTEÇÃO SOCIAL ÀS CRIANÇAS E ADOLESCENTES VÍTIMAS")
+                  );
+                })() : false}
               />
               <Separator />
               <InfoRow label="Distrito" value={servico.distritoInstalacao} />
