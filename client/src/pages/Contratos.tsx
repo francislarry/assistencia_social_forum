@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,24 +23,30 @@ function formatDate(val: Date | string | null | undefined) {
 }
 
 function getVigenciaStatus(termino: Date | string | null | undefined) {
-  if (!termino) return null;
+  if (!termino) return { label: "Sem data", color: "bg-muted-foreground/40", text: "text-muted-foreground", badge: null };
   const d = new Date(termino);
   const hoje = new Date();
   const diff = Math.ceil((d.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff < 0) return { label: "Vencido", variant: "destructive" as const };
-  if (diff <= 30) return { label: `${diff}d`, variant: "destructive" as const };
-  if (diff <= 90) return { label: `${diff}d`, variant: "secondary" as const };
-  return null;
+  if (diff < 0) return { label: "Vencido", color: "bg-destructive", text: "text-destructive", badge: { label: "Vencido", variant: "destructive" as const } };
+  if (diff <= 30) return { label: `Vence em ${diff}d`, color: "bg-destructive", text: "text-destructive", badge: { label: `${diff}d`, variant: "destructive" as const } };
+  if (diff <= 90) return { label: `Vence em ${diff}d`, color: "bg-amber-500", text: "text-amber-700 dark:text-amber-400", badge: { label: `${diff}d`, variant: "secondary" as const } };
+  return { label: "Vigente", color: "bg-emerald-500", text: "text-muted-foreground", badge: null };
 }
 
 export default function Contratos() {
   const [, setLocation] = useLocation();
+  const searchStr = useSearch();
+  const urlParams = new URLSearchParams(searchStr);
+  const urlVigencia = urlParams.get("vigencia") as "vigentes" | "vencidos" | "todos" | null;
+
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [tipoObjeto, setTipoObjeto] = useState("all");
   const [contratoOuAta, setContratoOuAta] = useState("all");
   const [ano, setAno] = useState("all");
-  const [vigencia, setVigencia] = useState<"vigentes" | "vencidos" | "todos">("vigentes");
+  const [vigencia, setVigencia] = useState<"vigentes" | "vencidos" | "todos">(
+    urlVigencia && ["vigentes", "vencidos", "todos"].includes(urlVigencia) ? urlVigencia : "vigentes"
+  );
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
@@ -233,12 +239,13 @@ export default function Contratos() {
                         <TableCell className="text-sm text-muted-foreground">{formatDate(c.inicioContrato)}</TableCell>
                         <TableCell className="text-sm">
                           <div className="flex items-center gap-1.5">
-                            <span className={status?.variant === "destructive" ? "text-destructive" : "text-muted-foreground"}>
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${status?.color ?? "bg-muted-foreground/40"}`} title={status?.label} />
+                            <span className={`text-sm ${status?.text ?? "text-muted-foreground"}`}>
                               {formatDate(c.terminoVigencia)}
                             </span>
-                            {status && (
-                              <Badge variant={status.variant} className="text-xs px-1 py-0">
-                                {status.label}
+                            {status?.badge && (
+                              <Badge variant={status.badge.variant} className="text-xs px-1 py-0">
+                                {status.badge.label}
                               </Badge>
                             )}
                           </div>

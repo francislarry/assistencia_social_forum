@@ -1,6 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { useLocation, useParams } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { FonteOficialAviso } from "@/components/FonteOficialAviso";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -322,6 +323,7 @@ export default function ServicoDetalhe() {
           )}
         </div>
       </div>
+      <FonteOficialAviso />
     </div>
   );
 }

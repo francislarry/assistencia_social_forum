@@ -84,7 +84,11 @@ export default function ContratosDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className="cursor-pointer hover:ring-2 hover:ring-amber-400/50 transition-all"
+          onClick={() => setLocation("/contratos?vigencia=todos")}
+          title="Ver contratos vencendo em breve"
+        >
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
               <div>
@@ -93,10 +97,15 @@ export default function ContratosDashboard() {
               </div>
               <Calendar className="h-8 w-8 text-amber-400/40" />
             </div>
+            <p className="text-xs text-muted-foreground mt-2">Clique para ver</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className="cursor-pointer hover:ring-2 hover:ring-destructive/50 transition-all"
+          onClick={() => setLocation("/contratos?vigencia=vencidos")}
+          title="Ver contratos vencidos"
+        >
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
               <div>
@@ -105,6 +114,7 @@ export default function ContratosDashboard() {
               </div>
               <AlertTriangle className="h-8 w-8 text-destructive/30" />
             </div>
+            <p className="text-xs text-muted-foreground mt-2">Clique para ver</p>
           </CardContent>
         </Card>
       </div>

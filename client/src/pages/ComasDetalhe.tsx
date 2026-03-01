@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { FonteOficialAviso } from "@/components/FonteOficialAviso";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -170,6 +171,7 @@ export default function ComasDetalhe({ id }: Props) {
           </Card>
         )}
       </div>
+      <FonteOficialAviso />
     </div>
   );
 }

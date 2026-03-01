@@ -143,3 +143,8 @@
 - [x] Aviso nos dashboards: Parcerias, Contratos e COMAS
 - [x] Contratos: ordenar vigentes primeiro por padrão
 - [x] Contratos: filtro de vigência (Vigentes / Vencidos / Todos)
+
+## Melhorias de Navegação e Visual
+- [x] Indicador visual de vigência na tabela de contratos (verde/amarelo/vermelho)
+- [x] Aviso de fonte oficial nas páginas de detalhe (ServicoDetalhe, ContratoDetalhe, ComasDetalhe)
+- [x] KPI "Vencidos" clicável no Dashboard de Contratos (navega para listagem filtrada)
