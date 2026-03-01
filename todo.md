@@ -93,3 +93,6 @@
 - [x] Identificar registros por processo/CNPJ como chave única
 - [x] Relatório de importação: X atualizados, Y inseridos, Z removidos
 - [x] Opção de substituição total ou atualização incremental
+
+## Bugs
+- [x] Gráfico de repasse mensal por SAS mostrando todos os valores zerados no dashboard

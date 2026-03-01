@@ -1,0 +1,60 @@
+{
+  "query": "SELECT id, sas, totalRepasse FROM servicos LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT id, sas, totalRepasse FROM servicos LIMIT 10;",
+  "rows": [
+    {
+      "id": "401",
+      "sas": "MOOCA",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "402",
+      "sas": "BUTANTA",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "403",
+      "sas": "CASA VERDE / CACHOEIRINHA",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "404",
+      "sas": "CAMPO LIMPO",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "405",
+      "sas": "IPIRANGA",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "406",
+      "sas": "M BOI MIRIM",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "407",
+      "sas": "CIDADE ADEMAR",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "408",
+      "sas": "PINHEIROS",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "409",
+      "sas": "SAO MATEUS",
+      "totalRepasse": "NULL"
+    },
+    {
+      "id": "410",
+      "sas": "SAPOPEMBA",
+      "totalRepasse": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tsas\ttotalRepasse\n401\tMOOCA\tNULL\n402\tBUTANTA\tNULL\n403\tCASA VERDE / CACHOEIRINHA\tNULL\n404\tCAMPO LIMPO\tNULL\n405\tIPIRANGA\tNULL\n406\tM BOI MIRIM\tNULL\n407\tCIDADE ADEMAR\tNULL\n408\tPINHEIROS\tNULL\n409\tSAO MATEUS\tNULL\n410\tSAPOPEMBA\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 63
+}

@@ -239,7 +239,7 @@ export async function getDashboardStats() {
     .select({ sas: servicos.sas, total: count(), repasse: sql<number>`SUM(${servicos.totalRepasse})` })
     .from(servicos)
     .groupBy(servicos.sas)
-    .orderBy(desc(count()))
+    .orderBy(desc(sql<number>`SUM(${servicos.totalRepasse})`))
     .limit(15);
 
   // Alertas: contratos vencendo em até 90 dias

@@ -1,0 +1,15 @@
+{
+  "query": "SELECT COUNT(*) as total, COUNT(totalRepasse) as com_repasse, SUM(totalRepasse) as soma FROM servicos;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT COUNT(*) as total, COUNT(totalRepasse) as com_repasse, SUM(totalRepasse) as soma FROM servicos;",
+  "rows": [
+    {
+      "total": "1376",
+      "com_repasse": "0",
+      "soma": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "total\tcom_repasse\tsoma\n1376\t0\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 52
+}

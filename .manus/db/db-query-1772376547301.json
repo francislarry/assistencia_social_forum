@@ -1,0 +1,9 @@
+{
+  "query": "SELECT sas, SUM(totalRepasse) as total_repasse, COUNT(*) as qtd FROM servicos WHERE totalRepasse IS NOT NULL AND totalRepasse > 0 GROUP BY sas ORDER BY total_repasse DESC LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT sas, SUM(totalRepasse) as total_repasse, COUNT(*) as qtd FROM servicos WHERE totalRepasse IS NOT NULL AND totalRepasse > 0 GROUP BY sas ORDER BY total_repasse DESC LIMIT 10;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 108
+}
