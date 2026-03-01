@@ -1,28 +1,203 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import {
+  bulkInsertServicos,
+  createFiltroSalvo,
+  createServico,
+  deleteFiltroSalvo,
+  deleteServico,
+  getDashboardStats,
+  getFilterOptions,
+  getGestorByProcesso,
+  getServico,
+  listFiltrosSalvos,
+  listGestores,
+  listObsMes,
+  listNotasMes,
+  createNotaMes,
+  deleteNotaMes,
+  listServicos,
+  updateServico,
+} from "./db";
+
+const ServicoInput = z.object({
+  regiao: z.string().nullable().optional(),
+  redeProtecao: z.string().nullable().optional(),
+  sas: z.string().nullable().optional(),
+  historico: z.string().nullable().optional(),
+  numeroEdital: z.string().nullable().optional(),
+  termoColaboracao: z.string().nullable().optional(),
+  tipoCelebracao: z.string().nullable().optional(),
+  processoAtual: z.string().nullable().optional(),
+  osc: z.string().nullable().optional(),
+  cnpj: z.string().nullable().optional(),
+  tipologia: z.string().nullable().optional(),
+  modalidade: z.string().nullable().optional(),
+  totalVagasHomologadas: z.number().nullable().optional(),
+  vagasDia: z.number().nullable().optional(),
+  vagasAcolhimentoNoite: z.number().nullable().optional(),
+  nomeFantasia: z.string().nullable().optional(),
+  tipoImovel: z.string().nullable().optional(),
+  enderecoServico: z.string().nullable().optional(),
+  distritoInstalacao: z.string().nullable().optional(),
+  inicioVigencia: z.date().nullable().optional(),
+  terminoVigencia: z.date().nullable().optional(),
+  tempoRestante: z.string().nullable().optional(),
+  observacao: z.string().nullable().optional(),
+  planilhaReferencial: z.number().nullable().optional(),
+  aluguelOsc: z.number().nullable().optional(),
+  iptuOsc: z.number().nullable().optional(),
+  totalRepasse: z.number().nullable().optional(),
+  dotacao: z.string().nullable().optional(),
+});
+
+const BulkServicoRow = z.object({
+  regiao: z.string().nullish(),
+  redeProtecao: z.string().nullish(),
+  sas: z.string().nullish(),
+  historico: z.string().nullish(),
+  numeroEdital: z.string().nullish(),
+  termoColaboracao: z.string().nullish(),
+  tipoCelebracao: z.string().nullish(),
+  processoAtual: z.string().nullish(),
+  osc: z.string().nullish(),
+  cnpj: z.string().nullish(),
+  tipologia: z.string().nullish(),
+  modalidade: z.string().nullish(),
+  totalVagasHomologadas: z.number().nullish(),
+  vagasDia: z.number().nullish(),
+  vagasAcolhimentoNoite: z.number().nullish(),
+  nomeFantasia: z.string().nullish(),
+  tipoImovel: z.string().nullish(),
+  enderecoServico: z.string().nullish(),
+  distritoInstalacao: z.string().nullish(),
+  inicioVigencia: z.date().nullish(),
+  terminoVigencia: z.date().nullish(),
+  tempoRestante: z.string().nullish(),
+  observacao: z.string().nullish(),
+  planilhaReferencial: z.number().nullish(),
+  aluguelOsc: z.number().nullish(),
+  iptuOsc: z.number().nullish(),
+  totalRepasse: z.number().nullish(),
+  dotacao: z.string().nullish(),
+});
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query((opts) => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // ---- Serviços ----
+  servicos: router({
+    list: publicProcedure
+      .input(
+        z.object({
+          search: z.string().optional(),
+          regiao: z.string().optional(),
+          sas: z.string().optional(),
+          redeProtecao: z.string().optional(),
+          tipologia: z.string().optional(),
+          osc: z.string().optional(),
+          tipoCelebracao: z.string().optional(),
+          vencimentoAte: z.number().optional(),
+          page: z.number().default(1),
+          pageSize: z.number().default(20),
+          sortBy: z.string().default("id"),
+          sortDir: z.enum(["asc", "desc"]).default("asc"),
+        })
+      )
+      .query(({ input }) => listServicos(input)),
+
+    get: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const s = await getServico(input.id);
+        if (!s) throw new TRPCError({ code: "NOT_FOUND" });
+        return s;
+      }),
+
+    create: protectedProcedure
+      .input(ServicoInput)
+      .mutation(async ({ input }) => {
+        await createServico(input as any);
+        return { success: true };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), data: ServicoInput }))
+      .mutation(async ({ input }) => {
+        await updateServico(input.id, input.data as any);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteServico(input.id);
+        return { success: true };
+      }),
+
+    bulkImport: protectedProcedure
+      .input(z.object({ rows: z.array(BulkServicoRow) }))
+      .mutation(async ({ input }) => {
+        const inserted = await bulkInsertServicos(input.rows as any);
+        return { inserted };
+      }),
+
+    filterOptions: publicProcedure.query(() => getFilterOptions()),
+
+    gestorByProcesso: publicProcedure
+      .input(z.object({ processoAtual: z.string() }))
+      .query(({ input }) => getGestorByProcesso(input.processoAtual)),
+  }),
+
+  // ---- Dashboard ----
+  dashboard: router({
+    stats: publicProcedure.query(() => getDashboardStats()),
+  }),
+
+  // ---- Gestores ----
+  gestores: router({
+    list: publicProcedure
+      .input(z.object({ page: z.number().default(1), pageSize: z.number().default(20), search: z.string().optional() }))
+      .query(({ input }) => listGestores(input.page, input.pageSize, input.search)),
+  }),
+
+  // ---- Obs do Mês (estruturado) ----
+  obsMes: router({
+    list: publicProcedure.query(async () => listObsMes()),
+  }),
+  // ---- Notas Livres do Mês ----
+  notasMes: router({
+    list: publicProcedure.query(async () => listNotasMes()),
+    create: protectedProcedure
+      .input(z.object({ titulo: z.string().nullable().optional(), texto: z.string().min(1) }))
+      .mutation(({ ctx, input }) => createNotaMes(input.titulo ?? null, input.texto, ctx.user.name ?? ctx.user.email ?? "Usuário")),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => deleteNotaMes(input.id)),
+  }),
+
+  // ---- Filtros Salvos ----
+  filtros: router({
+    list: protectedProcedure.query(({ ctx }) => listFiltrosSalvos(ctx.user.id)),
+    create: protectedProcedure
+      .input(z.object({ nome: z.string().min(1), filtros: z.record(z.string(), z.any()) }))
+      .mutation(({ ctx, input }) => createFiltroSalvo(ctx.user.id, input.nome, input.filtros)),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ ctx, input }) => deleteFiltroSalvo(input.id, ctx.user.id)),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

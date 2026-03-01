@@ -1,0 +1,80 @@
+CREATE TABLE `filtros_salvos` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`nome` varchar(128) NOT NULL,
+	`filtros` json NOT NULL,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	CONSTRAINT `filtros_salvos_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `gestores` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`sas` varchar(128),
+	`termoColaboracao` varchar(64),
+	`processoAtual` varchar(64),
+	`organizacao` varchar(512),
+	`cnpj` varchar(32),
+	`emailOsc` varchar(320),
+	`representanteLegal` varchar(256),
+	`enderecoOsc` text,
+	`tipoServico` varchar(512),
+	`modalidade` varchar(512),
+	`enderecoServico` text,
+	`distritoInstalacao` varchar(128),
+	`gestorParceria` varchar(256),
+	`suplente` varchar(256),
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	CONSTRAINT `gestores_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `obs_mes` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`sasUnidade` varchar(128),
+	`tc` varchar(64),
+	`processo` varchar(64),
+	`organizacao` varchar(512),
+	`tipologia` varchar(512),
+	`modalidade` varchar(512),
+	`vagas` int,
+	`nomeFantasia` varchar(512),
+	`vigenciaInicio` timestamp,
+	`vigenciaFim` timestamp,
+	`observacao` text,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	CONSTRAINT `obs_mes_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `servicos` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`regiao` varchar(64),
+	`redeProtecao` varchar(64),
+	`sas` varchar(128),
+	`historico` text,
+	`numeroEdital` varchar(64),
+	`termoColaboracao` varchar(64),
+	`tipoCelebracao` varchar(64),
+	`processoAtual` varchar(64),
+	`osc` varchar(512),
+	`cnpj` varchar(32),
+	`tipologia` varchar(512),
+	`modalidade` varchar(512),
+	`totalVagasHomologadas` int,
+	`vagasDia` int,
+	`vagasAcolhimentoNoite` int,
+	`nomeFantasia` varchar(512),
+	`tipoImovel` text,
+	`enderecoServico` text,
+	`distritoInstalacao` varchar(128),
+	`inicioVigencia` timestamp,
+	`terminoVigencia` timestamp,
+	`tempoRestante` varchar(128),
+	`observacao` text,
+	`planilhaReferencial` double,
+	`aluguelOsc` double,
+	`iptuOsc` double,
+	`totalRepasse` double,
+	`dotacao` text,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `servicos_id` PRIMARY KEY(`id`)
+);

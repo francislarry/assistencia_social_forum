@@ -1,17 +1,17 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  int,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+  double,
+  boolean,
+  json,
+} from "drizzle-orm/mysql-core";
 
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -25,4 +25,106 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+// Tabela principal de serviços/parcerias
+export const servicos = mysqlTable("servicos", {
+  id: int("id").autoincrement().primaryKey(),
+  regiao: varchar("regiao", { length: 64 }),
+  redeProtecao: varchar("redeProtecao", { length: 64 }),
+  sas: varchar("sas", { length: 128 }),
+  historico: text("historico"),
+  numeroEdital: varchar("numeroEdital", { length: 64 }),
+  termoColaboracao: varchar("termoColaboracao", { length: 64 }),
+  tipoCelebracao: varchar("tipoCelebracao", { length: 64 }),
+  processoAtual: varchar("processoAtual", { length: 64 }),
+  osc: varchar("osc", { length: 512 }),
+  cnpj: varchar("cnpj", { length: 32 }),
+  tipologia: varchar("tipologia", { length: 512 }),
+  modalidade: varchar("modalidade", { length: 512 }),
+  totalVagasHomologadas: int("totalVagasHomologadas"),
+  vagasDia: int("vagasDia"),
+  vagasAcolhimentoNoite: int("vagasAcolhimentoNoite"),
+  nomeFantasia: varchar("nomeFantasia", { length: 512 }),
+  tipoImovel: text("tipoImovel"),
+  enderecoServico: text("enderecoServico"),
+  distritoInstalacao: varchar("distritoInstalacao", { length: 128 }),
+  inicioVigencia: timestamp("inicioVigencia"),
+  terminoVigencia: timestamp("terminoVigencia"),
+  tempoRestante: varchar("tempoRestante", { length: 128 }),
+  observacao: text("observacao"),
+  planilhaReferencial: double("planilhaReferencial"),
+  aluguelOsc: double("aluguelOsc"),
+  iptuOsc: double("iptuOsc"),
+  totalRepasse: double("totalRepasse"),
+  dotacao: text("dotacao"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Servico = typeof servicos.$inferSelect;
+export type InsertServico = typeof servicos.$inferInsert;
+
+// Tabela de gestores de parceria
+export const gestores = mysqlTable("gestores", {
+  id: int("id").autoincrement().primaryKey(),
+  sas: varchar("sas", { length: 128 }),
+  termoColaboracao: varchar("termoColaboracao", { length: 64 }),
+  processoAtual: varchar("processoAtual", { length: 64 }),
+  organizacao: varchar("organizacao", { length: 512 }),
+  cnpj: varchar("cnpj", { length: 32 }),
+  emailOsc: varchar("emailOsc", { length: 320 }),
+  representanteLegal: varchar("representanteLegal", { length: 256 }),
+  enderecoOsc: text("enderecoOsc"),
+  tipoServico: varchar("tipoServico", { length: 512 }),
+  modalidade: varchar("modalidade", { length: 512 }),
+  enderecoServico: text("enderecoServico"),
+  distritoInstalacao: varchar("distritoInstalacao", { length: 128 }),
+  gestorParceria: varchar("gestorParceria", { length: 256 }),
+  suplente: varchar("suplente", { length: 256 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Gestor = typeof gestores.$inferSelect;
+export type InsertGestor = typeof gestores.$inferInsert;
+
+// Observações do mês
+export const obsMes = mysqlTable("obs_mes", {
+  id: int("id").autoincrement().primaryKey(),
+  sasUnidade: varchar("sasUnidade", { length: 128 }),
+  tc: varchar("tc", { length: 64 }),
+  processo: varchar("processo", { length: 64 }),
+  organizacao: varchar("organizacao", { length: 512 }),
+  tipologia: varchar("tipologia", { length: 512 }),
+  modalidade: varchar("modalidade", { length: 512 }),
+  vagas: int("vagas"),
+  nomeFantasia: varchar("nomeFantasia", { length: 512 }),
+  vigenciaInicio: timestamp("vigenciaInicio"),
+  vigenciaFim: timestamp("vigenciaFim"),
+  observacao: text("observacao"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ObsMes = typeof obsMes.$inferSelect;
+export type InsertObsMes = typeof obsMes.$inferInsert;
+
+// Notas livres do mês (anotações gerais)
+export const notasMes = mysqlTable("notas_mes", {
+  id: int("id").autoincrement().primaryKey(),
+  titulo: varchar("titulo", { length: 256 }),
+  texto: text("texto").notNull(),
+  autor: varchar("autor", { length: 256 }),
+  criadoEm: timestamp("criadoEm").defaultNow().notNull(),
+});
+export type NotaMes = typeof notasMes.$inferSelect;
+export type InsertNotaMes = typeof notasMes.$inferInsert;
+
+// Filtros salvos pelos usuários
+export const filtrosSalvos = mysqlTable("filtros_salvos", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  nome: varchar("nome", { length: 128 }).notNull(),
+  filtros: json("filtros").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type FiltroSalvo = typeof filtrosSalvos.$inferSelect;
+export type InsertFiltroSalvo = typeof filtrosSalvos.$inferInsert;

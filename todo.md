@@ -1,0 +1,71 @@
+# Painel de Gestão de Parcerias - Assistência Social
+
+## Banco de Dados e Backend
+- [x] Schema: tabela `servicos` com todos os campos da planilha
+- [x] Schema: tabela `gestores` com dados de gestores de parceria
+- [x] Schema: tabela `obs_mes` com observações mensais
+- [x] Schema: tabela `notas_mes` para anotações livres do mês
+- [x] Schema: tabela `filtros_salvos` para consultas personalizadas
+- [x] Migração e seed de dados da planilha Excel (1.376 registros)
+- [x] Router: listagem de serviços com filtros e paginação
+- [x] Router: CRUD de serviços (criar, ler, atualizar, excluir)
+- [x] Router: estatísticas para dashboard
+- [x] Router: importação de Excel em lote
+- [x] Router: filtros salvos (salvar, listar, excluir)
+- [x] Router: gestores de parceria
+- [x] Router: notas livres do mês
+
+## Frontend - Layout e Navegação
+- [x] Layout base com sidebar (DashboardLayout)
+- [x] Tema visual profissional (azul institucional escuro)
+- [x] Navegação: Dashboard, Serviços, Gestores, Importar, Alertas, Obs. do Mês
+
+## Frontend - Dashboard
+- [x] Cards de KPIs (total serviços, vagas, repasse total, alertas)
+- [x] Gráfico: distribuição por região (barras)
+- [x] Gráfico: distribuição por rede de proteção (pizza)
+- [x] Gráfico: top tipologias de serviço
+- [x] Gráfico: repasse financeiro por SAS
+- [x] Alertas de contratos próximos do vencimento (≤ 90 dias)
+
+## Frontend - Tabela de Serviços
+- [x] Tabela interativa com paginação
+- [x] Ordenação por coluna
+- [x] Filtros: região, SAS, rede de proteção, tipologia, tipo celebração
+- [x] Busca por texto livre
+- [x] Exportação para CSV
+- [x] Ação: visualizar detalhes
+- [x] Ação: editar registro
+- [x] Ação: excluir registro
+
+## Frontend - Visualização Detalhada
+- [x] Página de detalhe do serviço com todas as informações
+- [x] Seção de dados do gestor de parceria
+- [x] Badge de status de vigência (ativo, vencendo, vencido)
+
+## Frontend - Formulário de Cadastro/Edição
+- [x] Formulário completo de inserção de serviço
+- [x] Formulário de edição de serviço existente
+- [x] Validação de campos obrigatórios
+
+## Frontend - Importação de Excel
+- [x] Upload de arquivo Excel (drag & drop)
+- [x] Preview dos dados antes de importar
+- [x] Confirmação e importação em lote
+
+## Frontend - Alertas
+- [x] Página de alertas de vencimento
+- [x] Filtro por urgência (≤ 30, ≤ 60, ≤ 90 dias)
+- [x] Indicadores visuais de criticidade
+
+## Frontend - Filtros Salvos
+- [x] Salvar conjunto de filtros com nome
+- [x] Listar filtros salvos
+- [x] Aplicar filtro salvo com um clique
+- [x] Excluir filtro salvo
+
+## Testes
+- [x] Testes unitários para routers principais (13 testes passando)
+
+## Entrega
+- [x] Checkpoint final e publicação

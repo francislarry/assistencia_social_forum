@@ -1,5 +1,27 @@
 {
   "version": "7",
   "dialect": "mysql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1772369170144,
+      "tag": "0000_steep_kat_farrell",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1772369363078,
+      "tag": "0001_powerful_timeslip",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1772370252009,
+      "tag": "0002_fast_dakota_north",
+      "breakpoints": true
+    }
+  ]
 }

@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, isNotNull, like, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import { InsertUser, filtrosSalvos, gestores, notasMes, obsMes, servicos, users } from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -19,25 +18,15 @@ export async function getDb() {
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-
+  if (!user.openId) throw new Error("User openId is required for upsert");
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
+  if (!db) return;
 
   try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
+    const values: InsertUser = { openId: user.openId };
     const updateSet: Record<string, unknown> = {};
-
     const textFields = ["name", "email", "loginMethod"] as const;
     type TextField = (typeof textFields)[number];
-
     const assignNullable = (field: TextField) => {
       const value = user[field];
       if (value === undefined) return;
@@ -45,9 +34,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values[field] = normalized;
       updateSet[field] = normalized;
     };
-
     textFields.forEach(assignNullable);
-
     if (user.lastSignedIn !== undefined) {
       values.lastSignedIn = user.lastSignedIn;
       updateSet.lastSignedIn = user.lastSignedIn;
@@ -56,21 +43,12 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
     }
-
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
+    if (!values.lastSignedIn) values.lastSignedIn = new Date();
+    if (Object.keys(updateSet).length === 0) updateSet.lastSignedIn = new Date();
+    await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
   } catch (error) {
     console.error("[Database] Failed to upsert user:", error);
     throw error;
@@ -79,14 +57,308 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
+  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ---- Serviços ----
+
+export interface ServicoFilters {
+  search?: string;
+  regiao?: string;
+  sas?: string;
+  redeProtecao?: string;
+  tipologia?: string;
+  osc?: string;
+  tipoCelebracao?: string;
+  vencimentoAte?: number; // dias
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
+}
+
+export async function listServicos(filters: ServicoFilters = {}) {
+  const db = await getDb();
+  if (!db) return { data: [], total: 0 };
+
+  const {
+    search,
+    regiao,
+    sas,
+    redeProtecao,
+    tipologia,
+    osc,
+    tipoCelebracao,
+    vencimentoAte,
+    page = 1,
+    pageSize = 20,
+    sortBy = "id",
+    sortDir = "asc",
+  } = filters;
+
+  const conditions = [];
+
+  if (search) {
+    conditions.push(
+      or(
+        like(servicos.nomeFantasia, `%${search}%`),
+        like(servicos.osc, `%${search}%`),
+        like(servicos.tipologia, `%${search}%`),
+        like(servicos.sas, `%${search}%`),
+        like(servicos.processoAtual, `%${search}%`),
+        like(servicos.termoColaboracao, `%${search}%`)
+      )
+    );
+  }
+  if (regiao && regiao !== "all") conditions.push(eq(servicos.regiao, regiao));
+  if (sas && sas !== "all") conditions.push(eq(servicos.sas, sas));
+  if (redeProtecao && redeProtecao !== "all") conditions.push(eq(servicos.redeProtecao, redeProtecao));
+  if (tipologia && tipologia !== "all") conditions.push(like(servicos.tipologia, `%${tipologia}%`));
+  if (osc && osc !== "all") conditions.push(like(servicos.osc, `%${osc}%`));
+  if (tipoCelebracao && tipoCelebracao !== "all") {
+    conditions.push(like(servicos.tipoCelebracao, `%${tipoCelebracao}%`));
+  }
+  if (vencimentoAte) {
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + vencimentoAte);
+    conditions.push(
+      and(
+        isNotNull(servicos.terminoVigencia),
+        lte(servicos.terminoVigencia, futureDate)
+      )
+    );
+  }
+
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const validSortCols: Record<string, any> = {
+    id: servicos.id,
+    regiao: servicos.regiao,
+    sas: servicos.sas,
+    osc: servicos.osc,
+    nomeFantasia: servicos.nomeFantasia,
+    tipologia: servicos.tipologia,
+    totalVagasHomologadas: servicos.totalVagasHomologadas,
+    totalRepasse: servicos.totalRepasse,
+    terminoVigencia: servicos.terminoVigencia,
+    inicioVigencia: servicos.inicioVigencia,
+  };
+  const sortCol = validSortCols[sortBy] ?? servicos.id;
+  const orderFn = sortDir === "desc" ? desc : asc;
+
+  const [totalResult, data] = await Promise.all([
+    db.select({ count: count() }).from(servicos).where(where),
+    db
+      .select()
+      .from(servicos)
+      .where(where)
+      .orderBy(orderFn(sortCol))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
+
+  return { data, total: totalResult[0]?.count ?? 0 };
+}
+
+export async function getServico(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(servicos).where(eq(servicos.id, id)).limit(1);
+  return result[0] ?? null;
+}
+
+export async function createServico(data: Omit<typeof servicos.$inferInsert, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const result = await db.insert(servicos).values(data);
+  return result;
+}
+
+export async function updateServico(id: number, data: Partial<typeof servicos.$inferInsert>) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(servicos).set(data).where(eq(servicos.id, id));
+}
+
+export async function deleteServico(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(servicos).where(eq(servicos.id, id));
+}
+
+export async function bulkInsertServicos(rows: (typeof servicos.$inferInsert)[]) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  const BATCH = 50;
+  let inserted = 0;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    await db.insert(servicos).values(rows.slice(i, i + BATCH));
+    inserted += Math.min(BATCH, rows.length - i);
+  }
+  return inserted;
+}
+
+// ---- Dashboard Stats ----
+
+export async function getDashboardStats() {
+  const db = await getDb();
+  if (!db) return null;
+
+  const [totals] = await db.select({
+    totalServicos: count(),
+    totalVagas: sql<number>`SUM(${servicos.totalVagasHomologadas})`,
+    totalRepasse: sql<number>`SUM(${servicos.totalRepasse})`,
+    totalVagasNoite: sql<number>`SUM(${servicos.vagasAcolhimentoNoite})`,
+  }).from(servicos);
+
+  const porRegiao = await db
+    .select({ regiao: servicos.regiao, total: count(), repasse: sql<number>`SUM(${servicos.totalRepasse})` })
+    .from(servicos)
+    .groupBy(servicos.regiao)
+    .orderBy(desc(count()));
+
+  const porProtecao = await db
+    .select({ redeProtecao: servicos.redeProtecao, total: count(), vagas: sql<number>`SUM(${servicos.totalVagasHomologadas})` })
+    .from(servicos)
+    .groupBy(servicos.redeProtecao)
+    .orderBy(desc(count()));
+
+  const porTipologia = await db
+    .select({ tipologia: servicos.tipologia, total: count() })
+    .from(servicos)
+    .groupBy(servicos.tipologia)
+    .orderBy(desc(count()))
+    .limit(10);
+
+  const porSas = await db
+    .select({ sas: servicos.sas, total: count(), repasse: sql<number>`SUM(${servicos.totalRepasse})` })
+    .from(servicos)
+    .groupBy(servicos.sas)
+    .orderBy(desc(count()))
+    .limit(15);
+
+  // Alertas: contratos vencendo em até 90 dias
+  const hoje = new Date();
+  const em90dias = new Date();
+  em90dias.setDate(hoje.getDate() + 90);
+
+  const alertas = await db
+    .select({
+      id: servicos.id,
+      nomeFantasia: servicos.nomeFantasia,
+      osc: servicos.osc,
+      sas: servicos.sas,
+      terminoVigencia: servicos.terminoVigencia,
+      tempoRestante: servicos.tempoRestante,
+      regiao: servicos.regiao,
+    })
+    .from(servicos)
+    .where(
+      and(
+        isNotNull(servicos.terminoVigencia),
+        lte(servicos.terminoVigencia, em90dias)
+      )
+    )
+    .orderBy(asc(servicos.terminoVigencia))
+    .limit(50);
+
+  return { totals, porRegiao, porProtecao, porTipologia, porSas, alertas };
+}
+
+// ---- Gestores ----
+
+export async function getGestorByProcesso(processoAtual: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(gestores).where(eq(gestores.processoAtual, processoAtual)).limit(1);
+  return result[0] ?? null;
+}
+
+export async function listGestores(page = 1, pageSize = 20, search?: string) {
+  const db = await getDb();
+  if (!db) return { data: [], total: 0 };
+
+  const where = search
+    ? or(
+        like(gestores.organizacao, `%${search}%`),
+        like(gestores.gestorParceria, `%${search}%`),
+        like(gestores.sas, `%${search}%`)
+      )
+    : undefined;
+
+  const [totalResult, data] = await Promise.all([
+    db.select({ count: count() }).from(gestores).where(where),
+    db.select().from(gestores).where(where).limit(pageSize).offset((page - 1) * pageSize),
+  ]);
+
+  return { data, total: totalResult[0]?.count ?? 0 };
+}
+
+// ---- Obs do Mês ----
+
+export async function listObsMes() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(obsMes).orderBy(desc(obsMes.createdAt));
+}
+
+// ---- Filtros Salvos ----
+
+export async function listFiltrosSalvos(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(filtrosSalvos).where(eq(filtrosSalvos.userId, userId)).orderBy(desc(filtrosSalvos.createdAt));
+}
+
+export async function createFiltroSalvo(userId: number, nome: string, filtros: unknown) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.insert(filtrosSalvos).values({ userId, nome, filtros });
+}
+
+export async function deleteFiltroSalvo(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(filtrosSalvos).where(and(eq(filtrosSalvos.id, id), eq(filtrosSalvos.userId, userId)));
+}
+
+// ---- Notas Livres do Mês ----
+export async function listNotasMes() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(notasMes).orderBy(desc(notasMes.criadoEm));
+}
+export async function createNotaMes(titulo: string | null, texto: string, autor: string) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.insert(notasMes).values({ titulo, texto, autor });
+}
+export async function deleteNotaMes(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(notasMes).where(eq(notasMes.id, id));
+}
+// ---- Opções de filtro ----
+
+export async function getFilterOptions() {
+  const db = await getDb();
+  if (!db) return { regioes: [], sasList: [], redeProtecao: [], tipologias: [], tipoCelebracao: [] };
+
+  const [regioes, sasList, redeProtecao, tipologias, tipoCelebracao] = await Promise.all([
+    db.selectDistinct({ value: servicos.regiao }).from(servicos).where(isNotNull(servicos.regiao)).orderBy(asc(servicos.regiao)),
+    db.selectDistinct({ value: servicos.sas }).from(servicos).where(isNotNull(servicos.sas)).orderBy(asc(servicos.sas)),
+    db.selectDistinct({ value: servicos.redeProtecao }).from(servicos).where(isNotNull(servicos.redeProtecao)).orderBy(asc(servicos.redeProtecao)),
+    db.selectDistinct({ value: servicos.tipologia }).from(servicos).where(isNotNull(servicos.tipologia)).orderBy(asc(servicos.tipologia)),
+    db.selectDistinct({ value: servicos.tipoCelebracao }).from(servicos).where(isNotNull(servicos.tipoCelebracao)).orderBy(asc(servicos.tipoCelebracao)),
+  ]);
+
+  return {
+    regioes: regioes.map((r) => r.value).filter(Boolean),
+    sasList: sasList.map((r) => r.value).filter(Boolean),
+    redeProtecao: redeProtecao.map((r) => r.value).filter(Boolean),
+    tipologias: tipologias.map((r) => r.value).filter(Boolean),
+    tipoCelebracao: tipoCelebracao.map((r) => r.value?.trim()).filter(Boolean),
+  };
+}
