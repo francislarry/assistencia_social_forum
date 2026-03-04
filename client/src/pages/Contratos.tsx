@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 
 function formatCurrency(value: number | null | undefined) {
   if (value == null) return "—";
@@ -44,35 +44,41 @@ export default function Contratos() {
   const [tipoObjeto, setTipoObjeto] = useState("all");
   const [contratoOuAta, setContratoOuAta] = useState("all");
   const [ano, setAno] = useState("all");
-  const [vigencia, setVigencia] = useState<"vigentes" | "vencidos" | "todos">(
-    urlVigencia && ["vigentes", "vencidos", "todos"].includes(urlVigencia) ? urlVigencia : "vigentes"
-  );
+
+  // Quando há texto de busca, vigência é sempre "todos" para não perder contratos vencidos
+  // Quando não há busca, usa o valor da URL ou "vigentes" como padrão
+  const defaultVigencia = urlVigencia && ["vigentes", "vencidos", "todos"].includes(urlVigencia)
+    ? urlVigencia as "vigentes" | "vencidos" | "todos"
+    : "vigentes";
+  const [vigencia, setVigencia] = useState<"vigentes" | "vencidos" | "todos">(defaultVigencia);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
   const { data: filterOptions } = trpc.contratos.filterOptions.useQuery();
 
   // Debounce: aplica a busca 400ms após parar de digitar
+  // Quando há texto, força vigência "todos" para garantir que contratos vencidos apareçam
   useEffect(() => {
     const t = setTimeout(() => {
       setSearch(searchInput);
-      if (searchInput) setVigencia("todos");
-      else setVigencia(urlVigencia && ["vigentes","vencidos","todos"].includes(urlVigencia) ? urlVigencia as "vigentes"|"vencidos"|"todos" : "vigentes");
       setPage(1);
     }, 400);
     return () => clearTimeout(t);
   }, [searchInput]);
+
+  // Vigência efetiva: se há busca ativa, sempre "todos" para não filtrar por data
+  const vigenciaEfetiva: "vigentes" | "vencidos" | "todos" = search ? "todos" : vigencia;
 
   const { data, isLoading } = trpc.contratos.list.useQuery({
     search: search || undefined,
     tipoObjeto: tipoObjeto !== "all" ? tipoObjeto : undefined,
     contratoOuAta: contratoOuAta !== "all" ? contratoOuAta : undefined,
     ano: ano !== "all" ? parseInt(ano) : undefined,
-    vigencia,
+    vigencia: vigenciaEfetiva,
     page,
     pageSize: PAGE_SIZE,
     sortBy: "terminoVigencia",
-    sortDir: vigencia === "vencidos" ? "desc" : "asc",
+    sortDir: vigenciaEfetiva === "vencidos" ? "desc" : "asc",
   });
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 1;
@@ -80,7 +86,6 @@ export default function Contratos() {
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter") {
       setSearch(searchInput);
-      if (searchInput) setVigencia("todos");
       setPage(1);
     }
   }
@@ -102,6 +107,9 @@ export default function Contratos() {
           <h1 className="text-2xl font-bold text-foreground">Contratos Administrativos</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {data ? `${data.total} contratos encontrados` : "Carregando..."}
+            {search && vigenciaEfetiva === "todos" && (
+              <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">(busca inclui contratos vencidos)</span>
+            )}
           </p>
         </div>
       </div>
@@ -161,14 +169,14 @@ export default function Contratos() {
               </SelectContent>
             </Select>
 
-            {/* Filtro de vigência */}
-            <div className="flex gap-1 rounded-lg border p-1 bg-muted/30">
+            {/* Filtro de vigência — desabilitado quando há busca ativa */}
+            <div className={`flex gap-1 rounded-lg border p-1 bg-muted/30 ${search ? "opacity-50 pointer-events-none" : ""}`} title={search ? "Filtro de vigência desativado durante busca" : undefined}>
               {(["vigentes", "todos", "vencidos"] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => { setVigencia(v); setPage(1); }}
                   className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                    vigencia === v
+                    vigenciaEfetiva === v
                       ? v === "vencidos"
                         ? "bg-destructive text-destructive-foreground shadow-sm"
                         : v === "vigentes"
@@ -199,8 +207,9 @@ export default function Contratos() {
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="w-[140px]">Processo SEI</TableHead>
-                  <TableHead className="min-w-[200px]">Empresa</TableHead>
-                  <TableHead className="min-w-[200px]">Objeto</TableHead>
+                  <TableHead className="min-w-[180px]">Empresa</TableHead>
+                  <TableHead className="w-[160px]">CNPJ</TableHead>
+                  <TableHead className="min-w-[180px]">Objeto</TableHead>
                   <TableHead className="w-[120px]">Tipo</TableHead>
                   <TableHead className="w-[80px]">Ano</TableHead>
                   <TableHead className="w-[110px]">Início</TableHead>
@@ -212,14 +221,14 @@ export default function Contratos() {
                 {isLoading ? (
                   Array.from({ length: 10 }).map((_, i) => (
                     <TableRow key={i}>
-                      {Array.from({ length: 8 }).map((_, j) => (
+                      {Array.from({ length: 9 }).map((_, j) => (
                         <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>
                       ))}
                     </TableRow>
                   ))
                 ) : data?.data.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
                       Nenhum contrato encontrado com os filtros selecionados.
                     </TableCell>
                   </TableRow>
@@ -235,10 +244,13 @@ export default function Contratos() {
                         <TableCell className="font-mono text-xs text-muted-foreground">
                           {c.processoSei || "—"}
                         </TableCell>
-                        <TableCell className="font-medium text-sm max-w-[200px]">
+                        <TableCell className="font-medium text-sm max-w-[180px]">
                           <span className="line-clamp-2">{c.empresa || "—"}</span>
                         </TableCell>
-                        <TableCell className="text-sm max-w-[200px]">
+                        <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
+                          {c.cnpjEmpresa || "—"}
+                        </TableCell>
+                        <TableCell className="text-sm max-w-[180px]">
                           <span className="line-clamp-2">{c.objetoEspecifico || c.objetoDetalhado || "—"}</span>
                         </TableCell>
                         <TableCell>

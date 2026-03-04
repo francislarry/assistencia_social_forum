@@ -95,9 +95,16 @@ export default function ContratoDetalhe() {
             )}
           </div>
         </div>
-        {contrato.processoSei && (
-          <p className="text-sm font-mono text-muted-foreground">Processo SEI: {contrato.processoSei}</p>
-        )}
+        <div className="flex flex-wrap gap-x-6 gap-y-1">
+          {contrato.cnpjEmpresa && (
+            <p className="text-sm font-mono text-muted-foreground">
+              CNPJ: <span className="font-semibold text-foreground">{contrato.cnpjEmpresa}</span>
+            </p>
+          )}
+          {contrato.processoSei && (
+            <p className="text-sm font-mono text-muted-foreground">Processo SEI: {contrato.processoSei}</p>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

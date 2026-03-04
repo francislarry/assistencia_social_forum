@@ -170,3 +170,7 @@
 ## Correção de Dados - CNPJs
 - [x] Corrigir CNPJ da Planar Distribuidora: de 52.968.361/0001-20 para 52.454.382/0001-27
 - [x] Corrigir CNPJ da America Serve: de 52.968.361/0001-20 para 09.424.115/0001-88
+
+## Bug/Melhoria - CNPJ em Contratos
+- [x] Exibir CNPJ na página de detalhe do contrato (atualmente não aparece)
+- [x] Corrigir busca por CNPJ na listagem: Planar e America Serve não são encontradas pelo CNPJ
