@@ -134,6 +134,8 @@ export const contratos = mysqlTable("contratos", {
   id: int("id").autoincrement().primaryKey(),
   processoSei: varchar("processoSei", { length: 128 }),
   empresa: text("empresa"),
+  nomeEmpresa: text("nomeEmpresa"),
+  cnpjEmpresa: varchar("cnpjEmpresa", { length: 32 }),
   objetoEspecifico: varchar("objetoEspecifico", { length: 256 }),
   objetoDetalhado: text("objetoDetalhado"),
   tipoObjeto: varchar("tipoObjeto", { length: 128 }),

@@ -479,9 +479,14 @@ export async function listContratos(filters: ContratoFilters = {}) {
   const conditions = [];
 
   if (search) {
+    // Remove pontuação do CNPJ para busca limpa
+    const searchClean = search.replace(/[.\-\/]/g, '');
     conditions.push(
       or(
         ilike(contratos.empresa, `%${search}%`),
+        ilike(contratos.nomeEmpresa, `%${search}%`),
+        ilike(contratos.cnpjEmpresa, `%${search}%`),
+        sql`REPLACE(REPLACE(REPLACE(${contratos.cnpjEmpresa}, '.', ''), '-', ''), '/', '') LIKE ${`%${searchClean}%`}`,
         ilike(contratos.objetoEspecifico, `%${search}%`),
         ilike(contratos.processoSei, `%${search}%`),
         ilike(contratos.modalidade, `%${search}%`)

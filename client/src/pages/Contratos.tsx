@@ -41,6 +41,8 @@ export default function Contratos() {
 
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [cnpjInput, setCnpjInput] = useState("");
+  const [cnpjSearch, setCnpjSearch] = useState("");
   const [tipoObjeto, setTipoObjeto] = useState("all");
   const [contratoOuAta, setContratoOuAta] = useState("all");
   const [ano, setAno] = useState("all");
@@ -53,7 +55,7 @@ export default function Contratos() {
   const { data: filterOptions } = trpc.contratos.filterOptions.useQuery();
 
   const { data, isLoading } = trpc.contratos.list.useQuery({
-    search: search || undefined,
+    search: (search || cnpjSearch) || undefined,
     tipoObjeto: tipoObjeto !== "all" ? tipoObjeto : undefined,
     contratoOuAta: contratoOuAta !== "all" ? contratoOuAta : undefined,
     ano: ano !== "all" ? parseInt(ano) : undefined,
@@ -68,6 +70,14 @@ export default function Contratos() {
 
   function handleSearch() {
     setSearch(searchInput);
+    setCnpjSearch("");
+    setPage(1);
+  }
+
+  function handleCnpjSearch() {
+    setCnpjSearch(cnpjInput);
+    setSearch("");
+    setSearchInput("");
     setPage(1);
   }
 
@@ -78,6 +88,8 @@ export default function Contratos() {
   function resetFilters() {
     setSearch("");
     setSearchInput("");
+    setCnpjInput("");
+    setCnpjSearch("");
     setTipoObjeto("all");
     setContratoOuAta("all");
     setAno("all");
@@ -100,17 +112,35 @@ export default function Contratos() {
       <Card>
         <CardContent className="pt-4 pb-4">
           <div className="flex flex-wrap gap-3 items-end">
-            <div className="flex gap-2 flex-1 min-w-[220px]">
-              <Input
-                placeholder="Buscar por empresa, objeto ou processo SEI..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                className="flex-1"
-              />
-              <Button onClick={handleSearch} size="icon" variant="default">
-                <Search className="h-4 w-4" />
+            <div className="flex gap-2 flex-1 min-w-[280px]">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar por empresa, objeto ou processo SEI..."
+                  value={searchInput}
+                  onChange={(e) => { setSearchInput(e.target.value); if (!e.target.value) { setSearch(""); setPage(1); } }}
+                  onKeyDown={handleKeyDown}
+                  className="pl-9"
+                />
+              </div>
+              <Button onClick={handleSearch} size="sm" variant="default">
+                Buscar
               </Button>
+            </div>
+            <div className="relative w-52 shrink-0">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground pointer-events-none select-none">CNPJ</span>
+              <Input
+                placeholder="00.000.000/0000-00"
+                value={cnpjInput}
+                onChange={(e) => { setCnpjInput(e.target.value); if (!e.target.value) { setCnpjSearch(""); setPage(1); } }}
+                onKeyDown={(e) => e.key === "Enter" && handleCnpjSearch()}
+                className="pl-12 font-mono text-sm"
+              />
+              {cnpjInput && (
+                <button type="button" onClick={() => { setCnpjInput(""); setCnpjSearch(""); setPage(1); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  <span className="text-xs">✕</span>
+                </button>
+              )}
             </div>
 
             <Select value={tipoObjeto} onValueChange={(v) => { setTipoObjeto(v); setPage(1); }}>

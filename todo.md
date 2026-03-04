@@ -154,3 +154,9 @@
 
 ## Melhorias de Usabilidade (Filtros)
 - [x] Página Serviços: filtros sempre visíveis (sem toggle de mostrar/ocultar)
+
+## Correção Urgente - Contratos Administrativos
+- [x] Analisar planilhas e identificar duplicatas e CNPJs incorretos
+- [x] Limpar banco e reimportar dados corretos
+- [x] Corrigir CNPJs errados (Planar Distribuidora, America Serve) - cada empresa agora é registro independente
+- [x] Melhorar busca: adicionar campo CNPJ e busca por nome de empresa
