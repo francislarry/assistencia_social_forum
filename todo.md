@@ -160,3 +160,6 @@
 - [x] Limpar banco e reimportar dados corretos
 - [x] Corrigir CNPJs errados (Planar Distribuidora, America Serve) - cada empresa agora é registro independente
 - [x] Melhorar busca: adicionar campo CNPJ e busca por nome de empresa
+
+## Bug - Busca de Contratos
+- [x] Busca por nome e CNPJ retorna zero resultados (bug reportado pelo usuário) - corrigido: busca muda vigência para "todos" automaticamente

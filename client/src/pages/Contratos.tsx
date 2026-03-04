@@ -71,6 +71,8 @@ export default function Contratos() {
   function handleSearch() {
     setSearch(searchInput);
     setCnpjSearch("");
+    // Ao buscar por texto, mostrar todos (vigentes e vencidos)
+    if (searchInput) setVigencia("todos");
     setPage(1);
   }
 
@@ -78,6 +80,8 @@ export default function Contratos() {
     setCnpjSearch(cnpjInput);
     setSearch("");
     setSearchInput("");
+    // Ao buscar por CNPJ, mostrar todos (vigentes e vencidos)
+    if (cnpjInput) setVigencia("todos");
     setPage(1);
   }
 
