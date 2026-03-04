@@ -108,3 +108,9 @@ temp/
 
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
+
+# Seed data and import scripts (not needed in production)
+comas_seed.json
+seed-*.mjs
+*_seed.json
+*_data.json
