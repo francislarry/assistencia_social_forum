@@ -1,0 +1,31 @@
+{
+  "query": "SELECT COUNT(*) as total FROM contratos; SELECT \"nomeEmpresa\", \"cnpjEmpresa\" FROM contratos LIMIT 5;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT COUNT(*) as total FROM contratos; SELECT \"nomeEmpresa\", \"cnpjEmpresa\" FROM contratos LIMIT 5;",
+  "rows": [
+    {
+      "total": "105"
+    },
+    {
+      "total": "nomeEmpresa\tcnpjEmpresa"
+    },
+    {
+      "total": "nomeEmpresa\tcnpjEmpresa"
+    },
+    {
+      "total": "nomeEmpresa\tcnpjEmpresa"
+    },
+    {
+      "total": "nomeEmpresa\tcnpjEmpresa"
+    },
+    {
+      "total": "nomeEmpresa\tcnpjEmpresa"
+    },
+    {
+      "total": "nomeEmpresa\tcnpjEmpresa"
+    }
+  ],
+  "messages": [],
+  "stdout": "total\n105\nnomeEmpresa\tcnpjEmpresa\nnomeEmpresa\tcnpjEmpresa\nnomeEmpresa\tcnpjEmpresa\nnomeEmpresa\tcnpjEmpresa\nnomeEmpresa\tcnpjEmpresa\nnomeEmpresa\tcnpjEmpresa\n",
+  "stderr": "",
+  "execution_time_ms": 58
+}

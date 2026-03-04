@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -39,10 +39,8 @@ export default function Contratos() {
   const urlParams = new URLSearchParams(searchStr);
   const urlVigencia = urlParams.get("vigencia") as "vigentes" | "vencidos" | "todos" | null;
 
-  const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
-  const [cnpjInput, setCnpjInput] = useState("");
-  const [cnpjSearch, setCnpjSearch] = useState("");
+  const [search, setSearch] = useState("");  // debounced
   const [tipoObjeto, setTipoObjeto] = useState("all");
   const [contratoOuAta, setContratoOuAta] = useState("all");
   const [ano, setAno] = useState("all");
@@ -54,8 +52,19 @@ export default function Contratos() {
 
   const { data: filterOptions } = trpc.contratos.filterOptions.useQuery();
 
+  // Debounce: aplica a busca 400ms após parar de digitar
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput);
+      if (searchInput) setVigencia("todos");
+      else setVigencia(urlVigencia && ["vigentes","vencidos","todos"].includes(urlVigencia) ? urlVigencia as "vigentes"|"vencidos"|"todos" : "vigentes");
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
   const { data, isLoading } = trpc.contratos.list.useQuery({
-    search: (search || cnpjSearch) || undefined,
+    search: search || undefined,
     tipoObjeto: tipoObjeto !== "all" ? tipoObjeto : undefined,
     contratoOuAta: contratoOuAta !== "all" ? contratoOuAta : undefined,
     ano: ano !== "all" ? parseInt(ano) : undefined,
@@ -68,32 +77,17 @@ export default function Contratos() {
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 1;
 
-  function handleSearch() {
-    setSearch(searchInput);
-    setCnpjSearch("");
-    // Ao buscar por texto, mostrar todos (vigentes e vencidos)
-    if (searchInput) setVigencia("todos");
-    setPage(1);
-  }
-
-  function handleCnpjSearch() {
-    setCnpjSearch(cnpjInput);
-    setSearch("");
-    setSearchInput("");
-    // Ao buscar por CNPJ, mostrar todos (vigentes e vencidos)
-    if (cnpjInput) setVigencia("todos");
-    setPage(1);
-  }
-
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter") handleSearch();
+    if (e.key === "Enter") {
+      setSearch(searchInput);
+      if (searchInput) setVigencia("todos");
+      setPage(1);
+    }
   }
 
   function resetFilters() {
     setSearch("");
     setSearchInput("");
-    setCnpjInput("");
-    setCnpjSearch("");
     setTipoObjeto("all");
     setContratoOuAta("all");
     setAno("all");
@@ -116,32 +110,17 @@ export default function Contratos() {
       <Card>
         <CardContent className="pt-4 pb-4">
           <div className="flex flex-wrap gap-3 items-end">
-            <div className="flex gap-2 flex-1 min-w-[280px]">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por empresa, objeto ou processo SEI..."
-                  value={searchInput}
-                  onChange={(e) => { setSearchInput(e.target.value); if (!e.target.value) { setSearch(""); setPage(1); } }}
-                  onKeyDown={handleKeyDown}
-                  className="pl-9"
-                />
-              </div>
-              <Button onClick={handleSearch} size="sm" variant="default">
-                Buscar
-              </Button>
-            </div>
-            <div className="relative w-52 shrink-0">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground pointer-events-none select-none">CNPJ</span>
+            <div className="relative flex-1 min-w-[300px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="00.000.000/0000-00"
-                value={cnpjInput}
-                onChange={(e) => { setCnpjInput(e.target.value); if (!e.target.value) { setCnpjSearch(""); setPage(1); } }}
-                onKeyDown={(e) => e.key === "Enter" && handleCnpjSearch()}
-                className="pl-12 font-mono text-sm"
+                placeholder="Buscar por empresa, CNPJ, objeto ou processo SEI..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                className="pl-9 pr-8"
               />
-              {cnpjInput && (
-                <button type="button" onClick={() => { setCnpjInput(""); setCnpjSearch(""); setPage(1); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+              {searchInput && (
+                <button type="button" onClick={() => setSearchInput("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                   <span className="text-xs">✕</span>
                 </button>
               )}

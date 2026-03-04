@@ -1,0 +1,82 @@
+{
+  "query": "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'contratos' ORDER BY ordinal_position;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'contratos' ORDER BY ordinal_position;",
+  "rows": [
+    {
+      "column_name": "id",
+      "data_type": "int"
+    },
+    {
+      "column_name": "processoSei",
+      "data_type": "varchar"
+    },
+    {
+      "column_name": "empresa",
+      "data_type": "text"
+    },
+    {
+      "column_name": "objetoEspecifico",
+      "data_type": "varchar"
+    },
+    {
+      "column_name": "objetoDetalhado",
+      "data_type": "text"
+    },
+    {
+      "column_name": "tipoObjeto",
+      "data_type": "varchar"
+    },
+    {
+      "column_name": "instrumento",
+      "data_type": "text"
+    },
+    {
+      "column_name": "modalidade",
+      "data_type": "text"
+    },
+    {
+      "column_name": "contratoOuAta",
+      "data_type": "varchar"
+    },
+    {
+      "column_name": "inicioContrato",
+      "data_type": "timestamp"
+    },
+    {
+      "column_name": "terminoVigencia",
+      "data_type": "timestamp"
+    },
+    {
+      "column_name": "valor",
+      "data_type": "double"
+    },
+    {
+      "column_name": "dotacao",
+      "data_type": "text"
+    },
+    {
+      "column_name": "ano",
+      "data_type": "int"
+    },
+    {
+      "column_name": "createdAt",
+      "data_type": "timestamp"
+    },
+    {
+      "column_name": "updatedAt",
+      "data_type": "timestamp"
+    },
+    {
+      "column_name": "nomeEmpresa",
+      "data_type": "text"
+    },
+    {
+      "column_name": "cnpjEmpresa",
+      "data_type": "varchar"
+    }
+  ],
+  "messages": [],
+  "stdout": "column_name\tdata_type\nid\tint\nprocessoSei\tvarchar\nempresa\ttext\nobjetoEspecifico\tvarchar\nobjetoDetalhado\ttext\ntipoObjeto\tvarchar\ninstrumento\ttext\nmodalidade\ttext\ncontratoOuAta\tvarchar\ninicioContrato\ttimestamp\nterminoVigencia\ttimestamp\nvalor\tdouble\ndotacao\ttext\nano\tint\ncreatedAt\ttimestamp\nupdatedAt\ttimestamp\nnomeEmpresa\ttext\ncnpjEmpresa\tvarchar\n",
+  "stderr": "",
+  "execution_time_ms": 51
+}

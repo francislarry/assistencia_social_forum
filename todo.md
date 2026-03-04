@@ -163,3 +163,10 @@
 
 ## Bug - Busca de Contratos
 - [x] Busca por nome e CNPJ retorna zero resultados (bug reportado pelo usuário) - corrigido: busca muda vigência para "todos" automaticamente
+
+## Bug - Busca por CNPJ em Contratos
+- [x] Busca por CNPJ no campo separado não funciona - unificar em campo único
+
+## Correção de Dados - CNPJs
+- [x] Corrigir CNPJ da Planar Distribuidora: de 52.968.361/0001-20 para 52.454.382/0001-27
+- [x] Corrigir CNPJ da America Serve: de 52.968.361/0001-20 para 09.424.115/0001-88

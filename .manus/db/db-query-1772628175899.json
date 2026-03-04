@@ -1,0 +1,9 @@
+{
+  "query": "SELECT id, \"nomeEmpresa\", \"cnpjEmpresa\", \"objetoEspecifico\", \"dataInicio\", \"dataTermino\" FROM contratos WHERE \"nomeEmpresa\" ILIKE '%planar%' OR \"nomeEmpresa\" ILIKE '%america serve%' ORDER BY \"nomeEmpresa\";",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT id, \"nomeEmpresa\", \"cnpjEmpresa\", \"objetoEspecifico\", \"dataInicio\", \"dataTermino\" FROM contratos WHERE \"nomeEmpresa\" ILIKE '%planar%' OR \"nomeEmpresa\" ILIKE '%america serve%' ORDER BY \"nomeEmpresa\";",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 90
+}
