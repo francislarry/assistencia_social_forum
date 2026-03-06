@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, ilike, isNotNull, isNull, like, lt, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas, importacaoHistorico, importacaoSnapshot } from "../drizzle/schema";
+import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas, importacaoHistorico, importacaoSnapshot, importacaoDiff } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -374,56 +374,109 @@ export interface UpsertResult {
   errors: number;
 }
 
-export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Promise<UpsertResult> {
+// Campos que devem ser comparados no diff (rótulos legíveis para o usuário)
+const CAMPOS_DIFF: Array<{ key: keyof typeof servicos.$inferSelect; label: string }> = [
+  { key: 'totalRepasse', label: 'Repasse Mensal' },
+  { key: 'totalVagasHomologadas', label: 'Vagas Homologadas' },
+  { key: 'vagasDia', label: 'Vagas Dia' },
+  { key: 'vagasAcolhimentoNoite', label: 'Vagas Noite' },
+  { key: 'sas', label: 'SAS' },
+  { key: 'regiao', label: 'Região' },
+  { key: 'osc', label: 'OSC' },
+  { key: 'tipologia', label: 'Tipologia' },
+  { key: 'modalidade', label: 'Modalidade' },
+  { key: 'nomeFantasia', label: 'Nome Fantasia' },
+  { key: 'enderecoServico', label: 'Endereço' },
+  { key: 'distritoInstalacao', label: 'Distrito' },
+  { key: 'inicioVigencia', label: 'Início Vigência' },
+  { key: 'terminoVigencia', label: 'Término Vigência' },
+  { key: 'planilhaReferencial', label: 'Planilha Referencial' },
+  { key: 'aluguelOsc', label: 'Aluguel OSC' },
+  { key: 'iptuOsc', label: 'IPTU OSC' },
+];
+
+export type DiffEntry = { campo: string; antes: string | null; depois: string | null };
+export type ServicoDiff = {
+  processoAtual: string;
+  nomeServico: string | null;
+  osc: string | null;
+  tipoAlteracao: 'inserido' | 'atualizado' | 'removido';
+  camposAlterados: DiffEntry[];
+};
+
+export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Promise<UpsertResult & { diffs: ServicoDiff[] }> {
   const db = await getDb();
   if (!db) throw new Error("DB not available");
-
   let inserted = 0;
   let updated = 0;
   let unchanged = 0;
   let errors = 0;
-
+  const diffs: ServicoDiff[] = [];
   const BATCH = 50;
   for (let i = 0; i < rows.length; i += BATCH) {
     const batch = rows.slice(i, i + BATCH);
     for (const row of batch) {
       try {
-        // Chave única: processoAtual + cnpj
         const key = row.processoAtual?.trim();
         if (!key) {
-          // Sem chave: inserir como novo
           await db.insert(servicos).values(row);
           inserted++;
+          diffs.push({ processoAtual: '', nomeServico: row.nomeFantasia ?? null, osc: row.osc ?? null, tipoAlteracao: 'inserido', camposAlterados: [] });
           continue;
         }
-
-         const existing = await db
-          .select({ id: servicos.id, sas: servicos.sas, regiao: servicos.regiao, distritoInstalacao: servicos.distritoInstalacao })
+        const existing = await db
+          .select()
           .from(servicos)
           .where(eq(servicos.processoAtual, key))
           .limit(1);
         if (existing.length === 0) {
           await db.insert(servicos).values(row);
           inserted++;
+          diffs.push({ processoAtual: key, nomeServico: row.nomeFantasia ?? null, osc: row.osc ?? null, tipoAlteracao: 'inserido', camposAlterados: [] });
         } else {
-          // Preservar SAS/região/distrito reais quando a nova planilha traz SIGILOSO
-          // (a prefeitura substitui a SAS real por SIGILOSO nas planilhas públicas)
+          const prev = existing[0];
+          // Proteção 1: Preservar SAS/região/distrito reais quando nova planilha traz SIGILOSO
           const updateData = { ...row };
-          if (row.sas === 'SIGILOSO' && existing[0].sas && existing[0].sas !== 'SIGILOSO') {
-            updateData.sas = existing[0].sas;
-            updateData.regiao = existing[0].regiao ?? row.regiao;
-            updateData.distritoInstalacao = existing[0].distritoInstalacao ?? row.distritoInstalacao;
+          if (row.sas === 'SIGILOSO' && prev.sas && prev.sas !== 'SIGILOSO') {
+            updateData.sas = prev.sas;
+            updateData.regiao = prev.regiao ?? row.regiao;
+            updateData.distritoInstalacao = prev.distritoInstalacao ?? row.distritoInstalacao;
           }
-          await db.update(servicos).set(updateData).where(eq(servicos.id, existing[0].id));
-          updated++;
+          // Proteção 2: Nunca sobrescrever endereço/distrito com valor vazio
+          if (!updateData.enderecoServico && prev.enderecoServico) {
+            updateData.enderecoServico = prev.enderecoServico;
+          }
+          if (!updateData.distritoInstalacao && prev.distritoInstalacao) {
+            updateData.distritoInstalacao = prev.distritoInstalacao;
+          }
+          if (!updateData.regiao && prev.regiao) {
+            updateData.regiao = prev.regiao;
+          }
+          // Calcular diff campo a campo
+          const camposAlterados: DiffEntry[] = [];
+          for (const { key: campo, label } of CAMPOS_DIFF) {
+            const antes = prev[campo as keyof typeof prev];
+            const depois = updateData[campo as keyof typeof updateData];
+            const antesStr = antes !== null && antes !== undefined ? String(antes) : null;
+            const depoisStr = depois !== null && depois !== undefined ? String(depois) : null;
+            if (antesStr !== depoisStr) {
+              camposAlterados.push({ campo: label, antes: antesStr, depois: depoisStr });
+            }
+          }
+          if (camposAlterados.length > 0) {
+            await db.update(servicos).set(updateData).where(eq(servicos.id, prev.id));
+            updated++;
+            diffs.push({ processoAtual: key, nomeServico: row.nomeFantasia ?? null, osc: row.osc ?? null, tipoAlteracao: 'atualizado', camposAlterados });
+          } else {
+            unchanged++;
+          }
         }
       } catch {
         errors++;
       }
     }
   }
-
-  return { inserted, updated, unchanged, errors };
+  return { inserted, updated, unchanged, errors, diffs };
 }
 
 // ---- Opções de filtro ----
@@ -888,6 +941,31 @@ export async function finalizarHistoricoImportacao(
     vagasDepois: Number(totaisDepois.vagas),
     servicosDepois: Number(totaisDepois.total),
   }).where(eq(importacaoHistorico.id, historicoId));
+}
+
+export async function saveDiffImportacao(historicoId: number, diffs: ServicoDiff[]): Promise<void> {
+  const db = await getDb();
+  if (!db || diffs.length === 0) return;
+  const BATCH = 100;
+  for (let i = 0; i < diffs.length; i += BATCH) {
+    const batch = diffs.slice(i, i + BATCH).map((d) => ({
+      historicoId,
+      processoAtual: d.processoAtual || 'sem-processo',
+      nomeServico: d.nomeServico,
+      osc: d.osc,
+      tipoAlteracao: d.tipoAlteracao,
+      camposAlterados: d.camposAlterados as any,
+    }));
+    await db.insert(importacaoDiff).values(batch);
+  }
+}
+
+export async function listDiffImportacao(historicoId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(importacaoDiff)
+    .where(eq(importacaoDiff.historicoId, historicoId))
+    .orderBy(asc(importacaoDiff.tipoAlteracao), asc(importacaoDiff.nomeServico));
 }
 
 export async function listImportacaoHistorico() {

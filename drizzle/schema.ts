@@ -215,3 +215,17 @@ export const importacaoSnapshot = mysqlTable("importacao_snapshot", {
 
 export type ImportacaoSnapshot = typeof importacaoSnapshot.$inferSelect;
 export type InsertImportacaoSnapshot = typeof importacaoSnapshot.$inferInsert;
+
+// Diff campo a campo de cada importação
+export const importacaoDiff = mysqlTable("importacao_diff", {
+  id: int("id").autoincrement().primaryKey(),
+  historicoId: int("historicoId").notNull(),
+  processoAtual: varchar("processoAtual", { length: 128 }).notNull(),
+  nomeServico: varchar("nomeServico", { length: 512 }),
+  osc: varchar("osc", { length: 512 }),
+  tipoAlteracao: varchar("tipoAlteracao", { length: 16 }).notNull(), // 'inserido' | 'atualizado' | 'removido'
+  camposAlterados: json("camposAlterados"), // [{campo, antes, depois}]
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ImportacaoDiff = typeof importacaoDiff.$inferSelect;
+export type InsertImportacaoDiff = typeof importacaoDiff.$inferInsert;

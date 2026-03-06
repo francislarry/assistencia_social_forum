@@ -57,6 +57,13 @@
       "when": 1772836621366,
       "tag": "0007_damp_joshua_kane",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1772838368454,
+      "tag": "0008_foamy_killer_shrike",
+      "breakpoints": true
     }
   ]
 }

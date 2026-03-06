@@ -203,3 +203,11 @@
 - [x] Corrigir importação: preservar SAS real dos sigilosos (ocultar só endereço/nome fantasia)
 - [x] Corrigir dados no banco: restaurar SAS real dos sigilosos importados com fevereiro - 197 de 200 corrigidos
 - [x] Verificar gráfico do dashboard após correção - gráfico agora mostra todos os territórios sem barra SIGILOSO
+
+## Proteção de Dados e Relatório de Diff de Importações
+- [ ] Proteger dados originais na importação: nunca sobrescrever endereço/distrito com valor vazio
+- [ ] Backend: gerar diff campo a campo ao importar (quais campos mudaram em cada serviço)
+- [ ] Backend: salvar diff no histórico de importações (tabela importacao_historico)
+- [ ] Frontend: exibir diff detalhado no Histórico de Importações (por serviço, campo a campo)
+- [ ] Frontend: tela de preenchimento manual de SAS para sigilosos sem região definida
+- [ ] Frontend: filtro/busca de sigilosos sem SAS na tela de administração

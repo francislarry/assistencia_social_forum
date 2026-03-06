@@ -27,6 +27,8 @@ import {
   upsertServicos,
   criarSnapshotServicos,
   finalizarHistoricoImportacao,
+  saveDiffImportacao,
+  listDiffImportacao,
   listImportacaoHistorico,
   restaurarSnapshotServicos,
   listContratos,
@@ -194,6 +196,8 @@ export const appRouter = router({
         const historicoId = await criarSnapshotServicos(nomeArquivo, mesReferencia, importadoPor);
         // Executar importação
         const result = await upsertServicos(input.rows as any);
+        // Salvar diff campo a campo
+        await saveDiffImportacao(historicoId, result.diffs);
         // Registrar totais depois
         await finalizarHistoricoImportacao(historicoId, {
           inseridos: result.inserted,
@@ -203,6 +207,20 @@ export const appRouter = router({
         return { ...result, historicoId };
       }),
     historico: adminProcedure.query(() => listImportacaoHistorico()),
+    diff: adminProcedure
+      .input(z.object({ historicoId: z.number() }))
+      .query(({ input }) => listDiffImportacao(input.historicoId)),
+    sigilososSemSas: adminProcedure.query(async () => {
+      const result = await listServicos({ sas: 'SIGILOSO', page: 1, pageSize: 500 });
+      return result;
+    }),
+    atualizarSasServico: adminProcedure
+      .input(z.object({ id: z.number(), sas: z.string().min(1), regiao: z.string().optional() }))
+      .mutation(async ({ input }) => {
+        const { updateServico } = await import('./db');
+        await updateServico(input.id, { sas: input.sas, regiao: input.regiao ?? null });
+        return { ok: true };
+      }),
     restaurar: adminProcedure
       .input(z.object({ historicoId: z.number() }))
       .mutation(async ({ input }) => {
