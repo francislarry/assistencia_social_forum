@@ -397,17 +397,24 @@ export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Pr
           continue;
         }
 
-        const existing = await db
-          .select({ id: servicos.id })
+         const existing = await db
+          .select({ id: servicos.id, sas: servicos.sas, regiao: servicos.regiao, distritoInstalacao: servicos.distritoInstalacao })
           .from(servicos)
           .where(eq(servicos.processoAtual, key))
           .limit(1);
-
         if (existing.length === 0) {
           await db.insert(servicos).values(row);
           inserted++;
         } else {
-          await db.update(servicos).set(row).where(eq(servicos.id, existing[0].id));
+          // Preservar SAS/região/distrito reais quando a nova planilha traz SIGILOSO
+          // (a prefeitura substitui a SAS real por SIGILOSO nas planilhas públicas)
+          const updateData = { ...row };
+          if (row.sas === 'SIGILOSO' && existing[0].sas && existing[0].sas !== 'SIGILOSO') {
+            updateData.sas = existing[0].sas;
+            updateData.regiao = existing[0].regiao ?? row.regiao;
+            updateData.distritoInstalacao = existing[0].distritoInstalacao ?? row.distritoInstalacao;
+          }
+          await db.update(servicos).set(updateData).where(eq(servicos.id, existing[0].id));
           updated++;
         }
       } catch {

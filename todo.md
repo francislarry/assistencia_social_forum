@@ -196,3 +196,10 @@
 - [x] Frontend: botão "Ver diferenças" mostrando resumo do que mudou
 - [x] Frontend: botão "Restaurar esta versão" com confirmação
 - [x] Testes e checkpoint
+
+## Correção de Serviços Sigilosos no Dashboard
+- [x] Analisar como SAS dos sigilosos está nas planilhas de janeiro e fevereiro
+- [x] Verificar no banco quantos registros têm sas="SIGILOSO" e qual era o valor correto
+- [x] Corrigir importação: preservar SAS real dos sigilosos (ocultar só endereço/nome fantasia)
+- [x] Corrigir dados no banco: restaurar SAS real dos sigilosos importados com fevereiro - 197 de 200 corrigidos
+- [x] Verificar gráfico do dashboard após correção - gráfico agora mostra todos os territórios sem barra SIGILOSO
