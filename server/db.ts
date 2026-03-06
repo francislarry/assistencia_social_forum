@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, ilike, isNotNull, isNull, like, lt, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas } from "../drizzle/schema";
+import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas, importacaoHistorico, importacaoSnapshot } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -809,4 +809,118 @@ export async function upsertInscricoesComas(rows: InsertInscricaoComas[]) {
     }
   }
   return { inserted, updated, errors };
+}
+
+// ---- Histórico de Importações e Rollback ----
+
+export async function criarSnapshotServicos(
+  nomeArquivo: string,
+  mesReferencia: string,
+  importadoPor: string
+): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+
+  // Capturar totais antes da importação
+  const [totaisAntes] = await db.select({
+    total: count(),
+    repasse: sql<number>`COALESCE(SUM(${servicos.totalRepasse}), 0)`,
+    vagas: sql<number>`COALESCE(SUM(${servicos.totalVagasHomologadas}), 0)`,
+  }).from(servicos);
+
+  // Criar registro de histórico primeiro (sem snapshotId ainda)
+  const [hist] = await db.insert(importacaoHistorico).values({
+    tipo: "servicos",
+    mesReferencia,
+    nomeArquivo,
+    importadoPor,
+    servicosAntes: Number(totaisAntes.total),
+    repasseAntes: Number(totaisAntes.repasse),
+    vagasAntes: Number(totaisAntes.vagas),
+  });
+  const historicoId = (hist as any).insertId as number;
+
+  // Capturar snapshot completo dos dados atuais
+  const todosServicos = await db.select().from(servicos);
+  await db.insert(importacaoSnapshot).values({
+    historicoId,
+    dados: todosServicos as any,
+  });
+
+  // Atualizar histórico com snapshotId
+  const [snap] = await db.select({ id: importacaoSnapshot.id })
+    .from(importacaoSnapshot)
+    .where(eq(importacaoSnapshot.historicoId, historicoId))
+    .limit(1);
+  await db.update(importacaoHistorico)
+    .set({ snapshotId: snap.id })
+    .where(eq(importacaoHistorico.id, historicoId));
+
+  return historicoId;
+}
+
+export async function finalizarHistoricoImportacao(
+  historicoId: number,
+  resultado: { inseridos: number; atualizados: number; removidos?: number; errors?: number }
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+
+  const [totaisDepois] = await db.select({
+    total: count(),
+    repasse: sql<number>`COALESCE(SUM(${servicos.totalRepasse}), 0)`,
+    vagas: sql<number>`COALESCE(SUM(${servicos.totalVagasHomologadas}), 0)`,
+  }).from(servicos);
+
+  await db.update(importacaoHistorico).set({
+    inseridos: resultado.inseridos,
+    atualizados: resultado.atualizados,
+    removidos: resultado.removidos ?? 0,
+    totalRegistros: Number(totaisDepois.total),
+    repasseDepois: Number(totaisDepois.repasse),
+    vagasDepois: Number(totaisDepois.vagas),
+    servicosDepois: Number(totaisDepois.total),
+  }).where(eq(importacaoHistorico.id, historicoId));
+}
+
+export async function listImportacaoHistorico() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(importacaoHistorico)
+    .orderBy(desc(importacaoHistorico.createdAt))
+    .limit(50);
+}
+
+export async function restaurarSnapshotServicos(historicoId: number): Promise<{ restaurados: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+
+  // Buscar snapshot
+  const [snap] = await db.select()
+    .from(importacaoSnapshot)
+    .where(eq(importacaoSnapshot.historicoId, historicoId))
+    .limit(1);
+
+  if (!snap) throw new Error("Snapshot não encontrado para esta importação.");
+
+  const dadosAntigos = snap.dados as any[];
+  if (!Array.isArray(dadosAntigos) || dadosAntigos.length === 0) {
+    throw new Error("Snapshot vazio ou inválido.");
+  }
+
+  // Limpar tabela atual e restaurar snapshot
+  await db.delete(servicos);
+  const BATCH = 50;
+  for (let i = 0; i < dadosAntigos.length; i += BATCH) {
+    const batch = dadosAntigos.slice(i, i + BATCH).map((r: any) => ({
+      ...r,
+      inicioVigencia: r.inicioVigencia ? new Date(r.inicioVigencia) : null,
+      terminoVigencia: r.terminoVigencia ? new Date(r.terminoVigencia) : null,
+      createdAt: r.createdAt ? new Date(r.createdAt) : new Date(),
+      updatedAt: r.updatedAt ? new Date(r.updatedAt) : new Date(),
+    }));
+    await db.insert(servicos).values(batch);
+  }
+
+  return { restaurados: dadosAntigos.length };
 }

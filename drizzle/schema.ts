@@ -180,3 +180,38 @@ export const inscricoesComas = mysqlTable("inscricoes_comas", {
 
 export type InscricaoComas = typeof inscricoesComas.$inferSelect;
 export type InsertInscricaoComas = typeof inscricoesComas.$inferInsert;
+
+// Histórico de importações de planilhas
+export const importacaoHistorico = mysqlTable("importacao_historico", {
+  id: int("id").autoincrement().primaryKey(),
+  tipo: varchar("tipo", { length: 32 }).notNull(), // 'servicos' | 'contratos' | 'comas'
+  mesReferencia: varchar("mesReferencia", { length: 32 }), // ex: '2026-02'
+  nomeArquivo: varchar("nomeArquivo", { length: 256 }),
+  totalRegistros: int("totalRegistros"),
+  inseridos: int("inseridos"),
+  atualizados: int("atualizados"),
+  removidos: int("removidos"),
+  repasseAntes: double("repasseAntes"),
+  repasseDepois: double("repasseDepois"),
+  vagasAntes: int("vagasAntes"),
+  vagasDepois: int("vagasDepois"),
+  servicosAntes: int("servicosAntes"),
+  servicosDepois: int("servicosDepois"),
+  importadoPor: varchar("importadoPor", { length: 256 }),
+  snapshotId: int("snapshotId"), // FK para importacao_snapshot
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ImportacaoHistorico = typeof importacaoHistorico.$inferSelect;
+export type InsertImportacaoHistorico = typeof importacaoHistorico.$inferInsert;
+
+// Snapshot dos dados antes de cada importação (para rollback)
+export const importacaoSnapshot = mysqlTable("importacao_snapshot", {
+  id: int("id").autoincrement().primaryKey(),
+  historicoId: int("historicoId").notNull(),
+  dados: json("dados").notNull(), // array de todos os registros antes da importação
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ImportacaoSnapshot = typeof importacaoSnapshot.$inferSelect;
+export type InsertImportacaoSnapshot = typeof importacaoSnapshot.$inferInsert;

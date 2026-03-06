@@ -183,3 +183,16 @@
 - [x] Verificar se há abas/campos novos nas planilhas não contemplados no sistema
 - [x] Corrigir importação ou dados no sistema - 1.378 registros corrigidos, mapeamento atualizado
 - [x] Corrigir gráfico de serviços por região para usar SAS quando região está vazia
+
+## Histórico de Importações com Rollback (Admin)
+- [x] Schema: tabela `importacaoHistorico` com metadados (data, usuário, qtd registros, mês referência)
+- [x] Schema: tabela `importacaoSnapshot` com cópia dos dados antes de cada importação
+- [x] Backend: salvar snapshot automático antes de cada importação de planilha de serviços
+- [x] Backend: procedure para listar histórico de importações (admin)
+- [x] Backend: procedure para restaurar snapshot de uma importação anterior (admin)
+- [x] Backend: comparar snapshot anterior com dados atuais (diff resumido)
+- [x] Frontend: página "Histórico de Importações" visível apenas para admins
+- [x] Frontend: tabela com lista de importações (data, usuário, mês, qtd alterações)
+- [x] Frontend: botão "Ver diferenças" mostrando resumo do que mudou
+- [x] Frontend: botão "Restaurar esta versão" com confirmação
+- [x] Testes e checkpoint

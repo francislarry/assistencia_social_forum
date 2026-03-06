@@ -36,6 +36,7 @@ import {
   Upload,
   ClipboardList,
   CalendarClock,
+  History,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -75,6 +76,7 @@ const menuSections = [
     label: "Administração",
     items: [
       { icon: ShieldCheck, label: "Usuários", path: "/usuarios", adminOnly: true },
+      { icon: History, label: "Histórico de Importações", path: "/historico-importacoes", adminOnly: true },
     ],
   },
 ];

@@ -25,6 +25,10 @@ import {
   listUsers,
   updateUserRole,
   upsertServicos,
+  criarSnapshotServicos,
+  finalizarHistoricoImportacao,
+  listImportacaoHistorico,
+  restaurarSnapshotServicos,
   listContratos,
   getContrato,
   getContratosDashboardStats,
@@ -177,10 +181,32 @@ export const appRouter = router({
       }),
 
     upsertImport: adminProcedure
-      .input(z.object({ rows: z.array(BulkServicoRow) }))
-      .mutation(async ({ input }) => {
+      .input(z.object({
+        rows: z.array(BulkServicoRow),
+        nomeArquivo: z.string().optional(),
+        mesReferencia: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const nomeArquivo = input.nomeArquivo ?? "planilha.xlsx";
+        const mesReferencia = input.mesReferencia ?? new Date().toISOString().slice(0, 7);
+        const importadoPor = ctx.user.name ?? ctx.user.email ?? "admin";
+        // Salvar snapshot antes de importar
+        const historicoId = await criarSnapshotServicos(nomeArquivo, mesReferencia, importadoPor);
+        // Executar importação
         const result = await upsertServicos(input.rows as any);
-        return result;
+        // Registrar totais depois
+        await finalizarHistoricoImportacao(historicoId, {
+          inseridos: result.inserted,
+          atualizados: result.updated,
+          removidos: 0,
+        });
+        return { ...result, historicoId };
+      }),
+    historico: adminProcedure.query(() => listImportacaoHistorico()),
+    restaurar: adminProcedure
+      .input(z.object({ historicoId: z.number() }))
+      .mutation(async ({ input }) => {
+        return restaurarSnapshotServicos(input.historicoId);
       }),
 
     filterOptions: publicProcedure.query(() => getFilterOptions()),

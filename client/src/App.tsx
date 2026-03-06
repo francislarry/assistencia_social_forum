@@ -23,6 +23,7 @@ import ComasDetalhe from "@/pages/ComasDetalhe";
 import ComasDashboard from "@/pages/ComasDashboard";
 import ImportarComas from "@/pages/ImportarComas";
 import ComasManutencoes from "@/pages/ComasManutencoes";
+import HistoricoImportacoes from "@/pages/HistoricoImportacoes";
 
 function Router() {
   return (
@@ -47,6 +48,7 @@ function Router() {
         <Route path="/comas-dashboard" component={ComasDashboard} />
         <Route path="/importar-comas" component={ImportarComas} />
         <Route path="/comas-manutencoes" component={ComasManutencoes} />
+        <Route path="/historico-importacoes" component={HistoricoImportacoes} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>
