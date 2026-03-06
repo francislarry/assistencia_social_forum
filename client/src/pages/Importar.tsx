@@ -123,32 +123,46 @@ export default function Importar() {
           return {
             regiao: parseStr(get(["região", "regiao"])),
             redeProtecao: parseStr(get(["rede de proteção", "rede de protecao", "rede"])),
+            // Planilha de transparência: "SAS - SUPERVISÃO DE ASSISTENCIA SOCIAL"
             sas: parseStr(get(["sas"])),
             historico: parseStr(get(["histórico", "historico"])),
-            numeroEdital: parseStr(get(["número edital", "numero edital", "edital"])),
-            termoColaboracao: parseStr(get(["termo de colaboração", "termo de colaboracao", "termo"])),
+            // Planilha de transparência: "Nº DO EDITAL"
+            numeroEdital: parseStr(get(["número edital", "numero edital", "edital", "nº do edital", "no do edital"])),
+            // Planilha de transparência: "TC - TERMO DE COLABORAÇÃO"
+            termoColaboracao: parseStr(get(["termo de colaboração", "termo de colaboracao", "termo", "tc - termo"])),
             tipoCelebracao: parseStr(get(["tipo de celebração", "tipo de celebracao", "celebração"])),
-            processoAtual: parseStr(get(["processo atual", "processo"])),
+            // Planilha de transparência: "Nº DO PROCESSO"
+            processoAtual: parseStr(get(["processo atual", "processo", "nº do processo", "no do processo"])),
+            // Planilha de transparência: "OSC - ORGANIZAÇÃO DA SOCIEDADE CIVIL"
             osc: parseStr(get(["osc"])),
             cnpj: parseStr(get(["cnpj"])),
+            // Planilha de transparência: "TIPOLOGIA DO SERVIÇO"
             tipologia: parseStr(get(["tipologia"])),
+            // Planilha de transparência: "MODALIDADE DO SERVIÇO"
             modalidade: parseStr(get(["modalidade"])),
+            // Planilha de transparência: "VAGAS HOMOLOGADAS"
             totalVagasHomologadas: parseNumber(get(["total de vagas", "vagas homologadas", "total vagas"])),
             vagasDia: parseNumber(get(["vagas dia"])),
-            vagasAcolhimentoNoite: parseNumber(get(["vagas acolhimento", "vagas noite", "cama"])),
+            // Planilha de transparência: "Vagas - ACOLHIMENTO NOITE (CAMA)"
+            vagasAcolhimentoNoite: parseNumber(get(["vagas acolhimento", "vagas noite", "cama", "acolhimento noite"])),
+            // Planilha de transparência: "NOME FANTASIA DO SERVIÇO"
             nomeFantasia: parseStr(get(["nome fantasia"])),
             tipoImovel: parseStr(get(["tipo de imóvel", "tipo de imovel", "imóvel"])),
             enderecoServico: parseStr(get(["endereço do serviço", "endereco do servico", "endereço"])),
             distritoInstalacao: parseStr(get(["distrito", "distrito de instalação"])),
-            inicioVigencia: parseExcelDate(get(["início da vigência", "inicio da vigencia", "início"])),
-            terminoVigencia: parseExcelDate(get(["término da vigência", "termino da vigencia", "término"])),
+            // Planilha de transparência: "INICIO DA VIGENCIA" e "TERMINO DA VIGENCIA"
+            inicioVigencia: parseExcelDate(get(["início da vigência", "inicio da vigencia", "início", "inicio da vigencia"])),
+            terminoVigencia: parseExcelDate(get(["término da vigência", "termino da vigencia", "término", "termino da vigencia"])),
             tempoRestante: parseStr(get(["tempo restante"])),
             observacao: parseStr(get(["observação", "observacao"])),
             planilhaReferencial: parseNumber(get(["planilha referencial"])),
             aluguelOsc: parseStr(get(["aluguel"])) ? parseNumber(get(["aluguel"])) : null,
             iptuOsc: parseStr(get(["iptu"])) ? parseNumber(get(["iptu"])) : null,
-            totalRepasse: parseNumber(get(["total do repasse", "total repasse", "repasse"])),
-            dotacao: parseStr(get(["dotação", "dotacao"])),
+            // CORREÇÃO: Planilha de transparência usa "VALOR DO REPASSE MENSAL"
+            // O sistema buscava apenas "repasse" mas não encontrava "valor do repasse mensal"
+            totalRepasse: parseNumber(get(["valor do repasse mensal", "total do repasse", "total repasse", "repasse mensal", "repasse"])),
+            // Planilha de transparência: "Nº DA DOTAÇÃO"
+            dotacao: parseStr(get(["dotação", "dotacao", "nº da dotação", "no da dotacao"])),
           };
         });
 

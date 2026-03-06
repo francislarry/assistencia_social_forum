@@ -174,3 +174,12 @@
 ## Bug/Melhoria - CNPJ em Contratos
 - [x] Exibir CNPJ na página de detalhe do contrato (atualmente não aparece)
 - [x] Corrigir busca por CNPJ na listagem: Planar e America Serve não são encontradas pelo CNPJ
+
+## Análise e Correção de Dados - Planilhas Jan/Fev 2026
+- [x] Analisar todas as abas das planilhas de janeiro e fevereiro 2026
+- [x] Comparar dados das planilhas com o banco de dados do sistema
+- [x] Identificar causa do repasse mensal incorreto (R\$ 3.506.000 vs valor real) - causa: coluna "VALOR DO REPASSE MENSAL" não era mapeada
+- [x] Identificar inconsistências nos serviços por região - causa: coluna regiao vazia, usar coluna SAS
+- [x] Verificar se há abas/campos novos nas planilhas não contemplados no sistema
+- [x] Corrigir importação ou dados no sistema - 1.378 registros corrigidos, mapeamento atualizado
+- [x] Corrigir gráfico de serviços por região para usar SAS quando região está vazia

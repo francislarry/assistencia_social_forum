@@ -86,13 +86,29 @@ export default function Dashboard() {
 
   const { totals, porRegiao, porProtecao, porTipologia, porSas, alertas } = stats;
 
-  const regiaoData = porRegiao
+  // Usar porSas quando porRegiao está vazio (planilha de transparência só tem coluna SAS)
+  const regiaoDataFromRegiao = porRegiao
     .filter((r) => r.regiao && r.regiao !== "0")
     .map((r) => ({
       name: r.regiao ?? "",
       servicos: Number(r.total),
       repasse: Number(r.repasse ?? 0),
     }));
+  const totalRegiaoServicos = regiaoDataFromRegiao.reduce((s, r) => s + r.servicos, 0);
+  const totalSasServicos = porSas.reduce((s, r) => s + Number(r.total), 0);
+  const regiaoData = totalSasServicos > totalRegiaoServicos
+    ? porSas
+        .filter((s) => s.sas && s.sas !== "0")
+        .slice(0, 15)
+        .map((s) => ({
+          name: (s.sas ?? "")
+            .replace(/^SUPERVISÃO DE SERVIÇOS DE ABRANGÊNCIA MUNICIPAL$/i, "ABRANG. MUNICIPAL")
+            .replace(/^CPAS - COORDENADORIA DE PRONTO ATENDIMENTO SOCIAL$/i, "CPAS")
+            .replace(/^NÚCLEO DE DESENVOLVIMENTO SOCIAL$/i, "NÚCLEO DS"),
+          servicos: Number(s.total),
+          repasse: Number(s.repasse ?? 0),
+        }))
+    : regiaoDataFromRegiao;
 
   const protecaoData = porProtecao
     .filter((p) => p.redeProtecao)
