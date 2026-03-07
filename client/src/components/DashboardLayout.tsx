@@ -43,6 +43,8 @@ import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 
+const FASSP_LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663387516555/754rPu4kq86mrXeMN5ziGn/fassp-logo-v2_42746978.png";
+
 const menuSections = [
   {
     label: "Parcerias OSC",
@@ -173,13 +175,26 @@ function DashboardLayoutContent({
                 <PanelLeft className="h-4 w-4 text-sidebar-foreground/60" />
               </button>
               {!isCollapsed && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-md bg-sidebar-primary flex items-center justify-center shrink-0">
-                    <Building2 className="w-3.5 h-3.5 text-sidebar-primary-foreground" />
+                <div className="flex items-center min-w-0 flex-1">
+                  <div className="rounded-md overflow-hidden bg-white/10 p-1">
+                    <img
+                      src={FASSP_LOGO_URL}
+                      alt="FAS-SP — Fórum da Assistência Social"
+                      style={{ height: "40px", width: "40px", objectFit: "contain" }}
+                    />
                   </div>
-                  <span className="font-semibold text-sm text-sidebar-foreground truncate leading-tight">
-                    Parcerias SMADS
+                  <span className="ml-2 font-semibold text-sm text-sidebar-foreground truncate leading-tight">
+                    FAS-SP
                   </span>
+                </div>
+              )}
+              {isCollapsed && (
+                <div className="rounded-md overflow-hidden bg-white/10 p-0.5">
+                  <img
+                    src={FASSP_LOGO_URL}
+                    alt="FAS-SP"
+                    style={{ height: "28px", width: "28px", objectFit: "contain" }}
+                  />
                 </div>
               )}
             </div>

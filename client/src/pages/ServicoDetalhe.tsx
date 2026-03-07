@@ -44,7 +44,6 @@ function InfoRow({ label, value, secret }: { label: string; value?: string | num
         <span className="text-sm flex items-center gap-1.5 text-muted-foreground italic">
           <Lock className="w-3.5 h-3.5 text-amber-500" />
           <span className="text-amber-600 font-medium">Sigiloso</span>
-          <span className="text-xs">(visível apenas para administradores)</span>
         </span>
       ) : (
         <span className="text-sm text-foreground">{value || "—"}</span>

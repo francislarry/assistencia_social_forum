@@ -215,5 +215,12 @@
 ## Investigação e Restauração de Endereços
 - [x] Comparar endereços na planilha de resumo original vs banco atual - causa: planilha de fevereiro não tem coluna de endereço
 - [x] Identificar causa dos endereços ausentes em serviços não-sigilosos
-- [ ] Restaurar endereços ausentes a partir da planilha de resumo original de janeiro
-- [ ] Garantir que sigilosos mostrem "Endereço sigiloso" para público e endereço real para admin
+- [x] Restaurar endereços ausentes a partir da planilha de resumo original de janeiro - 192 restaurados, 24 novos de fev sem endereço
+- [x] Garantir que sigilosos mostrem "Endereço sigiloso" para público e endereço real para admin
+
+## Identidade Visual FAS-SP
+- [x] Upload do logo FAS-SP para CDN
+- [x] Simplificar mensagem de sigilo: remover texto "(visível apenas para administradores)"
+- [x] Aplicar cores FAS-SP: vermelho e cinza escuro no tema
+- [x] Adicionar logo FAS-SP na sidebar do DashboardLayout
+- [x] Logo discreto nas páginas
