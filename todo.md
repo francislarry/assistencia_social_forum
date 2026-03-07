@@ -211,3 +211,9 @@
 - [ ] Frontend: exibir diff detalhado no Histórico de Importações (por serviço, campo a campo)
 - [ ] Frontend: tela de preenchimento manual de SAS para sigilosos sem região definida
 - [ ] Frontend: filtro/busca de sigilosos sem SAS na tela de administração
+
+## Investigação e Restauração de Endereços
+- [x] Comparar endereços na planilha de resumo original vs banco atual - causa: planilha de fevereiro não tem coluna de endereço
+- [x] Identificar causa dos endereços ausentes em serviços não-sigilosos
+- [ ] Restaurar endereços ausentes a partir da planilha de resumo original de janeiro
+- [ ] Garantir que sigilosos mostrem "Endereço sigiloso" para público e endereço real para admin
