@@ -138,6 +138,7 @@ export const appRouter = router({
           tipoCelebracao: z.string().optional(),
           cnpj: z.string().optional(),
           vencimentoAte: z.number().optional(),
+          status: z.enum(["ativo", "vencido"]).optional(),
           page: z.number().default(1),
           pageSize: z.number().default(20),
           sortBy: z.string().default("id"),

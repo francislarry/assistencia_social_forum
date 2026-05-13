@@ -1,0 +1,18 @@
+{
+  "query": "\nSELECT \n  COUNT(*) as total_servicos,\n  COUNT(DISTINCT processoAtual) as processos_unicos,\n  SUM(totalRepasse) as total_repasse,\n  SUM(totalVagasHomologadas) as total_vagas,\n  SUM(CASE WHEN terminoVigencia < CURDATE() THEN 1 ELSE 0 END) as vencidos,\n  SUM(CASE WHEN terminoVigencia >= CURDATE() THEN 1 ELSE 0 END) as ativos\nFROM servicos;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute \nSELECT \n  COUNT(*) as total_servicos,\n  COUNT(DISTINCT processoAtual) as processos_unicos,\n  SUM(totalRepasse) as total_repasse,\n  SUM(totalVagasHomologadas) as total_vagas,\n  SUM(CASE WHEN terminoVigencia < CURDATE() THEN 1 ELSE 0 END) as vencidos,\n  SUM(CASE WHEN terminoVigencia >= CURDATE() THEN 1 ELSE 0 END) as ativos\nFROM servicos;\n",
+  "rows": [
+    {
+      "total_servicos": "1445",
+      "processos_unicos": "1445",
+      "total_repasse": "7688282.909999999",
+      "total_vagas": "265860",
+      "vencidos": "49",
+      "ativos": "1387"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_servicos\tprocessos_unicos\ttotal_repasse\ttotal_vagas\tvencidos\tativos\n1445\t1445\t7688282.909999999\t265860\t49\t1387\n",
+  "stderr": "",
+  "execution_time_ms": 271
+}

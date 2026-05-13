@@ -1,11 +1,11 @@
 import { trpc } from "@/lib/trpc";
-import { useState, useCallback, useMemo } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -51,6 +51,8 @@ import {
   Download,
   Bookmark,
   X,
+  Archive,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -81,10 +83,15 @@ function VigenciaBadge({ terminoVigencia }: { terminoVigencia: Date | string | n
 
 const PAGE_SIZES = [10, 20, 50, 100];
 
+type TabType = "ativos" | "encerrados";
+
 export default function Servicos() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const utils = trpc.useUtils();
+
+  // Tab de visualização: ativos (padrão) ou encerrados
+  const [activeTab, setActiveTab] = useState<TabType>("ativos");
 
   const [search, setSearch] = useState("");
   const [cnpjSearch, setCnpjSearch] = useState("");
@@ -102,6 +109,10 @@ export default function Servicos() {
   const [showSaveFilter, setShowSaveFilter] = useState(false);
 
   const { data: filterOptions } = trpc.servicos.filterOptions.useQuery();
+
+  // Filtro de status baseado na aba ativa
+  const statusFilter = activeTab === "ativos" ? "ativo" : "vencido";
+
   const { data, isLoading } = trpc.servicos.list.useQuery({
     search: search || undefined,
     cnpj: cnpjSearch || undefined,
@@ -110,6 +121,7 @@ export default function Servicos() {
     redeProtecao: redeProtecao === "all" ? undefined : redeProtecao,
     tipologia: tipologia === "all" ? undefined : tipologia,
     tipoCelebracao: tipoCelebracao === "all" ? undefined : tipoCelebracao,
+    status: statusFilter,
     page,
     pageSize,
     sortBy,
@@ -165,7 +177,7 @@ export default function Servicos() {
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = "parcerias.csv"; a.click();
+    a.href = url; a.download = `parcerias-${activeTab}.csv`; a.click();
     URL.revokeObjectURL(url);
   };
 
@@ -173,6 +185,12 @@ export default function Servicos() {
 
   const clearFilters = () => {
     setSearch(""); setCnpjSearch(""); setRegiao("all"); setSas("all"); setRedeProtecao("all"); setTipologia("all"); setTipoCelebracao("all"); setPage(1);
+  };
+
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    setPage(1);
+    clearFilters();
   };
 
   return (
@@ -196,6 +214,52 @@ export default function Servicos() {
           )}
         </div>
       </div>
+
+      {/* Tabs: Ativos / Encerrados */}
+      <div className="flex gap-1 border-b">
+        <button
+          onClick={() => handleTabChange("ativos")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "ativos"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground"
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          Parcerias Ativas
+          {activeTab === "ativos" && data?.total !== undefined && (
+            <span className="ml-1 bg-primary/10 text-primary text-xs font-semibold px-1.5 py-0.5 rounded-full">
+              {data.total.toLocaleString("pt-BR")}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => handleTabChange("encerrados")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "encerrados"
+              ? "border-muted-foreground text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground"
+          }`}
+        >
+          <Archive className="w-4 h-4" />
+          Histórico / Encerrados
+          {activeTab === "encerrados" && data?.total !== undefined && (
+            <span className="ml-1 bg-muted text-muted-foreground text-xs font-semibold px-1.5 py-0.5 rounded-full">
+              {data.total.toLocaleString("pt-BR")}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Aviso contextual para encerrados */}
+      {activeTab === "encerrados" && (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-800">
+          <Archive className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>
+            <strong>Histórico de parcerias encerradas.</strong> Muitos destes registros correspondem a processos SEI anteriores de serviços que foram renovados e continuam ativos com novo número de processo.
+          </span>
+        </div>
+      )}
 
       {/* Search + Filters */}
       <Card className="shadow-sm">
@@ -236,67 +300,67 @@ export default function Servicos() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
-              <Select value={regiao} onValueChange={(v) => { setRegiao(v); setPage(1); }}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="Região" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas as Regiões</SelectItem>
-                  {filterOptions?.regioes.filter(r => r && r !== "0").map((r) => (
-                    <SelectItem key={r!} value={r!}>{r}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={regiao} onValueChange={(v) => { setRegiao(v); setPage(1); }}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Região" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as Regiões</SelectItem>
+                {filterOptions?.regioes.filter(r => r && r !== "0").map((r) => (
+                  <SelectItem key={r!} value={r!}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <Select value={sas} onValueChange={(v) => { setSas(v); setPage(1); }}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="SAS" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos os SAS</SelectItem>
-                  {filterOptions?.sasList.map((s) => (
-                    <SelectItem key={s!} value={s!}>{s}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={sas} onValueChange={(v) => { setSas(v); setPage(1); }}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="SAS" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os SAS</SelectItem>
+                {filterOptions?.sasList.map((s) => (
+                  <SelectItem key={s!} value={s!}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <Select value={redeProtecao} onValueChange={(v) => { setRedeProtecao(v); setPage(1); }}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="Rede de Proteção" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas as Redes</SelectItem>
-                  {filterOptions?.redeProtecao.map((r) => (
-                    <SelectItem key={r!} value={r!}>{r}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={redeProtecao} onValueChange={(v) => { setRedeProtecao(v); setPage(1); }}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Rede de Proteção" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as Redes</SelectItem>
+                {filterOptions?.redeProtecao.map((r) => (
+                  <SelectItem key={r!} value={r!}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <Select value={tipologia} onValueChange={(v) => { setTipologia(v); setPage(1); }}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="Tipologia" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas as Tipologias</SelectItem>
-                  {filterOptions?.tipologias.map((t) => (
-                    <SelectItem key={t!} value={t!}>
-                      <span className="truncate">{t}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={tipologia} onValueChange={(v) => { setTipologia(v); setPage(1); }}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Tipologia" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as Tipologias</SelectItem>
+                {filterOptions?.tipologias.map((t) => (
+                  <SelectItem key={t!} value={t!}>
+                    <span className="truncate">{t}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <Select value={tipoCelebracao} onValueChange={(v) => { setTipoCelebracao(v); setPage(1); }}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="Tipo Celebração" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos os Tipos</SelectItem>
-    {Array.from(new Set(filterOptions?.tipoCelebracao.map(t => t?.trim()).filter(Boolean))).map((t) => (
-                    <SelectItem key={t!} value={t!}>{t}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={tipoCelebracao} onValueChange={(v) => { setTipoCelebracao(v); setPage(1); }}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Tipo Celebração" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Tipos</SelectItem>
+                {Array.from(new Set(filterOptions?.tipoCelebracao.map(t => t?.trim()).filter(Boolean))).map((t) => (
+                  <SelectItem key={t!} value={t!}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Filtros Salvos */}
@@ -406,14 +470,16 @@ export default function Servicos() {
               ) : data?.data.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={11} className="text-center py-12 text-muted-foreground">
-                    Nenhum serviço encontrado com os filtros aplicados.
+                    {activeTab === "encerrados"
+                      ? "Nenhuma parceria encerrada encontrada com os filtros aplicados."
+                      : "Nenhum serviço ativo encontrado com os filtros aplicados."}
                   </TableCell>
                 </TableRow>
               ) : (
                 data?.data.map((s) => (
                   <TableRow
                     key={s.id}
-                    className="hover:bg-muted/30 cursor-pointer"
+                    className={`hover:bg-muted/30 cursor-pointer ${activeTab === "encerrados" ? "opacity-75" : ""}`}
                     onClick={() => setLocation(`/servicos/${s.id}`)}
                   >
                     <TableCell className="text-xs text-muted-foreground font-mono">{s.id}</TableCell>

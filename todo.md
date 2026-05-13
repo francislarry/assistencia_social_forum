@@ -224,3 +224,9 @@
 - [x] Aplicar cores FAS-SP: vermelho e cinza escuro no tema
 - [x] Adicionar logo FAS-SP na sidebar do DashboardLayout
 - [x] Logo discreto nas páginas
+
+## Atualização de Dados e Separação de Serviços Vencidos
+- [x] Importar planilha de Abril/2026 (1.385 registros atualizados)
+- [x] Limpar duplicatas geradas durante importação
+- [x] Separar serviços vencidos: aba "Parcerias Ativas" padrão + aba "Histórico / Encerrados"
+- [x] Corrigir totais do dashboard para considerar apenas serviços ativos

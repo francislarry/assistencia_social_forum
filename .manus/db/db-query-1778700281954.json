@@ -1,0 +1,103 @@
+{
+  "query": "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'servicos' AND TABLE_SCHEMA = DATABASE() ORDER BY ORDINAL_POSITION;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'servicos' AND TABLE_SCHEMA = DATABASE() ORDER BY ORDINAL_POSITION;",
+  "rows": [
+    {
+      "COLUMN_NAME": "id"
+    },
+    {
+      "COLUMN_NAME": "regiao"
+    },
+    {
+      "COLUMN_NAME": "redeProtecao"
+    },
+    {
+      "COLUMN_NAME": "sas"
+    },
+    {
+      "COLUMN_NAME": "historico"
+    },
+    {
+      "COLUMN_NAME": "numeroEdital"
+    },
+    {
+      "COLUMN_NAME": "termoColaboracao"
+    },
+    {
+      "COLUMN_NAME": "tipoCelebracao"
+    },
+    {
+      "COLUMN_NAME": "processoAtual"
+    },
+    {
+      "COLUMN_NAME": "osc"
+    },
+    {
+      "COLUMN_NAME": "cnpj"
+    },
+    {
+      "COLUMN_NAME": "tipologia"
+    },
+    {
+      "COLUMN_NAME": "modalidade"
+    },
+    {
+      "COLUMN_NAME": "totalVagasHomologadas"
+    },
+    {
+      "COLUMN_NAME": "vagasDia"
+    },
+    {
+      "COLUMN_NAME": "vagasAcolhimentoNoite"
+    },
+    {
+      "COLUMN_NAME": "nomeFantasia"
+    },
+    {
+      "COLUMN_NAME": "tipoImovel"
+    },
+    {
+      "COLUMN_NAME": "enderecoServico"
+    },
+    {
+      "COLUMN_NAME": "distritoInstalacao"
+    },
+    {
+      "COLUMN_NAME": "inicioVigencia"
+    },
+    {
+      "COLUMN_NAME": "terminoVigencia"
+    },
+    {
+      "COLUMN_NAME": "tempoRestante"
+    },
+    {
+      "COLUMN_NAME": "observacao"
+    },
+    {
+      "COLUMN_NAME": "planilhaReferencial"
+    },
+    {
+      "COLUMN_NAME": "aluguelOsc"
+    },
+    {
+      "COLUMN_NAME": "iptuOsc"
+    },
+    {
+      "COLUMN_NAME": "totalRepasse"
+    },
+    {
+      "COLUMN_NAME": "dotacao"
+    },
+    {
+      "COLUMN_NAME": "createdAt"
+    },
+    {
+      "COLUMN_NAME": "updatedAt"
+    }
+  ],
+  "messages": [],
+  "stdout": "COLUMN_NAME\nid\nregiao\nredeProtecao\nsas\nhistorico\nnumeroEdital\ntermoColaboracao\ntipoCelebracao\nprocessoAtual\nosc\ncnpj\ntipologia\nmodalidade\ntotalVagasHomologadas\nvagasDia\nvagasAcolhimentoNoite\nnomeFantasia\ntipoImovel\nenderecoServico\ndistritoInstalacao\ninicioVigencia\nterminoVigencia\ntempoRestante\nobservacao\nplanilhaReferencial\naluguelOsc\niptuOsc\ntotalRepasse\ndotacao\ncreatedAt\nupdatedAt\n",
+  "stderr": "",
+  "execution_time_ms": 390
+}

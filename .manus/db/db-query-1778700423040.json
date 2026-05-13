@@ -1,0 +1,15 @@
+{
+  "query": "\nSELECT \n  SUM(CASE WHEN processoAtual IS NULL THEN 1 ELSE 0 END) as sem_processo,\n  COUNT(*) as total,\n  COUNT(DISTINCT processoAtual) as processos_unicos\nFROM servicos;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3wHpUmsFbNMUDyf.root --database 754rPu4kq86mrXeMN5ziGn --execute \nSELECT \n  SUM(CASE WHEN processoAtual IS NULL THEN 1 ELSE 0 END) as sem_processo,\n  COUNT(*) as total,\n  COUNT(DISTINCT processoAtual) as processos_unicos\nFROM servicos;\n",
+  "rows": [
+    {
+      "sem_processo": "0",
+      "total": "4215",
+      "processos_unicos": "1445"
+    }
+  ],
+  "messages": [],
+  "stdout": "sem_processo\ttotal\tprocessos_unicos\n0\t4215\t1445\n",
+  "stderr": "",
+  "execution_time_ms": 271
+}

@@ -74,6 +74,7 @@ export interface ServicoFilters {
   tipoCelebracao?: string;
   cnpj?: string;
   vencimentoAte?: number; // dias
+  status?: "ativo" | "vencido"; // filtro por status de vigência
   page?: number;
   pageSize?: number;
   sortBy?: string;
@@ -94,6 +95,7 @@ export async function listServicos(filters: ServicoFilters = {}) {
     tipoCelebracao,
     cnpj,
     vencimentoAte,
+    status,
     page = 1,
     pageSize = 20,
     sortBy = "id",
@@ -130,6 +132,21 @@ export async function listServicos(filters: ServicoFilters = {}) {
       and(
         isNotNull(servicos.terminoVigencia),
         lte(servicos.terminoVigencia, futureDate)
+      )
+    );
+  }
+  if (status === "ativo") {
+    conditions.push(
+      or(
+        isNull(servicos.terminoVigencia),
+        gte(servicos.terminoVigencia, sql`CURDATE()`)
+      )
+    );
+  } else if (status === "vencido") {
+    conditions.push(
+      and(
+        isNotNull(servicos.terminoVigencia),
+        lt(servicos.terminoVigencia, sql`CURDATE()`)
       )
     );
   }
@@ -209,35 +226,40 @@ export async function getDashboardStats() {
   const db = await getDb();
   if (!db) return null;
 
+  // Filtro: apenas serviços ativos (vigentes)
+  const apenasAtivos = or(
+    isNull(servicos.terminoVigencia),
+    gte(servicos.terminoVigencia, sql`CURDATE()`)
+  );
   const [totals] = await db.select({
     totalServicos: count(),
     totalVagas: sql<number>`SUM(${servicos.totalVagasHomologadas})`,
     totalRepasse: sql<number>`SUM(${servicos.totalRepasse})`,
     totalVagasNoite: sql<number>`SUM(${servicos.vagasAcolhimentoNoite})`,
-  }).from(servicos);
-
+  }).from(servicos).where(apenasAtivos);
   const porRegiao = await db
     .select({ regiao: servicos.regiao, total: count(), repasse: sql<number>`SUM(${servicos.totalRepasse})` })
     .from(servicos)
+    .where(apenasAtivos)
     .groupBy(servicos.regiao)
     .orderBy(desc(count()));
-
   const porProtecao = await db
     .select({ redeProtecao: servicos.redeProtecao, total: count(), vagas: sql<number>`SUM(${servicos.totalVagasHomologadas})` })
     .from(servicos)
+    .where(apenasAtivos)
     .groupBy(servicos.redeProtecao)
     .orderBy(desc(count()));
-
   const porTipologia = await db
     .select({ tipologia: servicos.tipologia, total: count() })
     .from(servicos)
+    .where(apenasAtivos)
     .groupBy(servicos.tipologia)
     .orderBy(desc(count()))
     .limit(10);
-
   const porSas = await db
     .select({ sas: servicos.sas, total: count(), repasse: sql<number>`SUM(${servicos.totalRepasse})` })
     .from(servicos)
+    .where(apenasAtivos)
     .groupBy(servicos.sas)
     .orderBy(desc(sql<number>`SUM(${servicos.totalRepasse})`))
     .limit(15);
