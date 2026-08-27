@@ -64,6 +64,13 @@
       "when": 1772838368454,
       "tag": "0008_foamy_killer_shrike",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1787805889521,
+      "tag": "0009_narrow_wrecking_crew",
+      "breakpoints": true
     }
   ]
 }

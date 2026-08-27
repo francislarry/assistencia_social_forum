@@ -114,3 +114,4 @@ comas_seed.json
 seed-*.mjs
 *_seed.json
 *_data.json
+.project-config.json

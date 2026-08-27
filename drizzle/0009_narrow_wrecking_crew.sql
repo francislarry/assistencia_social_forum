@@ -1,0 +1,1 @@
+ALTER TABLE `servicos` ADD `emListaAtual` boolean DEFAULT true NOT NULL;

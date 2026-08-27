@@ -205,12 +205,12 @@
 - [x] Verificar gráfico do dashboard após correção - gráfico agora mostra todos os territórios sem barra SIGILOSO
 
 ## Proteção de Dados e Relatório de Diff de Importações
-- [ ] Proteger dados originais na importação: nunca sobrescrever endereço/distrito com valor vazio
-- [ ] Backend: gerar diff campo a campo ao importar (quais campos mudaram em cada serviço)
-- [ ] Backend: salvar diff no histórico de importações (tabela importacao_historico)
-- [ ] Frontend: exibir diff detalhado no Histórico de Importações (por serviço, campo a campo)
-- [ ] Frontend: tela de preenchimento manual de SAS para sigilosos sem região definida
-- [ ] Frontend: filtro/busca de sigilosos sem SAS na tela de administração
+- [x] Proteger dados originais na importação: nunca sobrescrever endereço/distrito com valor vazio
+- [x] Backend: gerar diff campo a campo ao importar (quais campos mudaram em cada serviço)
+- [x] Backend: salvar diff campo a campo na tabela importacao_diff, vinculada ao histórico de importações
+- [x] Frontend: exibir diff detalhado no Histórico de Importações (por serviço, campo a campo)
+- [x] Frontend: tela de preenchimento manual de SAS para sigilosos sem região definida
+- [x] Frontend: filtro/busca de sigilosos sem SAS na tela de administração
 
 ## Investigação e Restauração de Endereços
 - [x] Comparar endereços na planilha de resumo original vs banco atual - causa: planilha de fevereiro não tem coluna de endereço
@@ -230,3 +230,15 @@
 - [x] Limpar duplicatas geradas durante importação
 - [x] Separar serviços vencidos: aba "Parcerias Ativas" padrão + aba "Histórico / Encerrados"
 - [x] Corrigir totais do dashboard para considerar apenas serviços ativos
+
+## Auditoria da Atualização Julho/2026
+- [x] Comparar a planilha de julho de 2026 com a base de dados atual, identificando inclusões, ausências e duplicidades
+- [x] Validar totais de serviços ativos, vagas e repasse mensal contra a planilha de referência
+- [x] Auditar a preservação de endereços e da regra de sigilo, mantendo para administradores os dados históricos já conhecidos
+- [x] Corrigir apenas inconsistências comprovadas e validar os resultados no painel
+- [x] Elaborar relatório detalhado de auditoria com achados, correções e pendências de dados
+- [x] Verificar e corrigir o processamento das abas complementares da planilha mensal, incluindo Gestores da Parceria e Obs do Mês
+- [x] Impedir a entrega de endereços de tipologias sigilosas pela API a usuários sem perfil administrativo
+- [x] Corrigir o leitor de planilhas para usar a aba Serviços, valores numéricos brutos e a soma das vagas de acolhimento noturno
+- [x] Restaurar os componentes financeiros, vagas e vigências afetados na atualização de julho a partir da planilha oficial
+- [x] Sincronizar as abas Gestores da Parceria e Obs do Mês da planilha de julho sem importar abas de consolidação como registros

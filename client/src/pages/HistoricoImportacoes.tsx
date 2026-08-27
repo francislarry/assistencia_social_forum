@@ -176,8 +176,14 @@ function SigilososSemSas() {
 
   const [editando, setEditando] = useState<number | null>(null);
   const [novoSas, setNovoSas] = useState("");
+  const [busca, setBusca] = useState("");
 
   const sigilosos = (data?.data ?? []).filter((s: any) => s.sas === "SIGILOSO");
+  const termoBusca = busca.trim().toLocaleLowerCase("pt-BR");
+  const sigilososFiltrados = termoBusca
+    ? sigilosos.filter((s: any) => [s.nomeFantasia, s.osc, s.processoAtual, s.sas]
+      .some((valor) => String(valor ?? "").toLocaleLowerCase("pt-BR").includes(termoBusca)))
+    : sigilosos;
 
   if (isLoading) return <div className="py-8 text-center text-muted-foreground text-sm">Carregando...</div>;
 
@@ -195,8 +201,19 @@ function SigilososSemSas() {
       <p className="text-sm text-muted-foreground">
         {sigilosos.length} serviço(s) sigiloso(s) sem SAS identificada. Preencha a SAS manualmente para que sejam contabilizados corretamente no gráfico por região.
       </p>
+      <Input
+        value={busca}
+        onChange={(event) => setBusca(event.target.value)}
+        placeholder="Buscar por serviço, OSC, processo ou SAS"
+        aria-label="Buscar serviços sigilosos sem SAS"
+      />
+      {termoBusca && (
+        <p className="text-xs text-muted-foreground">
+          {sigilososFiltrados.length} resultado(s) encontrado(s).
+        </p>
+      )}
       <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-        {sigilosos.map((s: any) => (
+        {sigilososFiltrados.map((s: any) => (
           <div key={s.id} className="flex items-center gap-3 rounded-lg border p-3 text-sm">
             <div className="flex-1 min-w-0">
               <p className="font-medium truncate">{s.nomeFantasia ?? s.osc ?? "(sem nome)"}</p>
@@ -240,6 +257,9 @@ function SigilososSemSas() {
             )}
           </div>
         ))}
+        {sigilososFiltrados.length === 0 && (
+          <p className="py-6 text-center text-sm text-muted-foreground">Nenhum serviço corresponde à busca.</p>
+        )}
       </div>
     </div>
   );

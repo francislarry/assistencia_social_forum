@@ -24,7 +24,22 @@ type PreviewRow = {
 };
 
 type ImportMode = "upsert" | "insert";
-type ImportResult = { inserted: number; updated: number; unchanged: number; errors: number } | { inserted: number };
+type GestorImportado = {
+  sas?: string | null; termoColaboracao?: string | null; processoAtual?: string | null;
+  organizacao?: string | null; cnpj?: string | null; emailOsc?: string | null;
+  representanteLegal?: string | null; enderecoOsc?: string | null; tipoServico?: string | null;
+  modalidade?: string | null; enderecoServico?: string | null; distritoInstalacao?: string | null;
+  gestorParceria?: string | null; suplente?: string | null;
+};
+type ObservacaoImportada = {
+  sasUnidade?: string | null; tc?: string | null; processo?: string | null; organizacao?: string | null;
+  tipologia?: string | null; modalidade?: string | null; vagas?: number | null;
+  nomeFantasia?: string | null; observacao?: string | null;
+};
+type ImportResult = {
+  inserted: number; updated: number; unchanged: number; errors: number;
+  arquivados?: number; gestores?: { inserted: number; updated: number; errors: number }; observacoesAtualizadas?: number;
+} | { inserted: number };
 
 function parseExcelDate(v: any): Date | null {
   if (!v) return null;
@@ -42,7 +57,15 @@ function parseExcelDate(v: any): Date | null {
 
 function parseNumber(v: any): number | null {
   if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
+  if (typeof v === "number") return isNaN(v) ? null : v;
+  const normalized = String(v)
+    .trim()
+    .replace(/R\$/gi, "")
+    .replace(/\s/g, "")
+    .replace(/\.(?=\d{3}(?:\D|$))/g, "")
+    .replace(",", ".")
+    .replace(/[^0-9.-]/g, "");
+  const n = Number(normalized);
   return isNaN(n) ? null : n;
 }
 
@@ -50,6 +73,26 @@ function parseStr(v: any): string | null {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
   return s || null;
+}
+
+function getCell(row: any[], headers: string[], keys: string[]) {
+  for (const key of keys) {
+    const index = headers.findIndex((header) => header.includes(key));
+    if (index !== -1 && row[index] !== undefined) return row[index];
+  }
+  return null;
+}
+
+function inferirMesReferencia(fileName: string): string | undefined {
+  const year = fileName.match(/20\d{2}/)?.[0];
+  if (!year) return undefined;
+  const months: Record<string, string> = {
+    janeiro: "01", fevereiro: "02", marco: "03", março: "03", abril: "04", maio: "05", junho: "06",
+    julho: "07", agosto: "08", setembro: "09", outubro: "10", novembro: "11", dezembro: "12",
+  };
+  const lower = fileName.toLocaleLowerCase("pt-BR");
+  const month = Object.entries(months).find(([name]) => lower.includes(name))?.[1];
+  return month ? `${year}-${month}` : undefined;
 }
 
 export default function Importar() {
@@ -60,6 +103,8 @@ export default function Importar() {
   const [importMode, setImportMode] = useState<ImportMode>("upsert");
   const [importStatus, setImportStatus] = useState<"idle" | "preview" | "success" | "error">("idle");
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [gestores, setGestores] = useState<GestorImportado[] | undefined>();
+  const [observacoes, setObservacoes] = useState<ObservacaoImportada[] | undefined>();
   const fileRef = useRef<HTMLInputElement>(null);
   const utils = trpc.useUtils();
 
@@ -104,8 +149,8 @@ export default function Importar() {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const wb = XLSX.read(data, { type: "array", cellDates: true });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: "yyyy-mm-dd" }) as any[][];
+        const ws = wb.Sheets["Serviços"] ?? wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, dateNF: "yyyy-mm-dd" }) as any[][];
 
         if (rows.length < 2) { toast.error("Planilha vazia ou sem dados."); return; }
 
@@ -113,13 +158,9 @@ export default function Importar() {
         const dataRows = rows.slice(1).filter((r) => r.some((v) => v !== null && v !== undefined && v !== ""));
 
         const mapped: PreviewRow[] = dataRows.map((row) => {
-          const get = (keys: string[]) => {
-            for (const k of keys) {
-              const idx = headers.findIndex((h) => h.includes(k));
-              if (idx !== -1 && row[idx] !== undefined) return row[idx];
-            }
-            return null;
-          };
+          const get = (keys: string[]) => getCell(row, headers, keys);
+          const vagasPopRua = parseNumber(get(["poprua vagas acolhimento noite", "vagas acolhimento"]));
+          const vagasDemais = parseNumber(get(["demais serviços de acolhimento noite", "demais servicos de acolhimento noite"]));
           return {
             regiao: parseStr(get(["região", "regiao"])),
             redeProtecao: parseStr(get(["rede de proteção", "rede de protecao", "rede"])),
@@ -143,8 +184,8 @@ export default function Importar() {
             // Planilha de transparência: "VAGAS HOMOLOGADAS"
             totalVagasHomologadas: parseNumber(get(["total de vagas", "vagas homologadas", "total vagas"])),
             vagasDia: parseNumber(get(["vagas dia"])),
-            // Planilha de transparência: "Vagas - ACOLHIMENTO NOITE (CAMA)"
-            vagasAcolhimentoNoite: parseNumber(get(["vagas acolhimento", "vagas noite", "cama", "acolhimento noite"])),
+            // A planilha separa PopRUA e demais serviços; o banco consolida ambas as modalidades de cama.
+            vagasAcolhimentoNoite: vagasPopRua === null && vagasDemais === null ? null : (vagasPopRua ?? 0) + (vagasDemais ?? 0),
             // Planilha de transparência: "NOME FANTASIA DO SERVIÇO"
             nomeFantasia: parseStr(get(["nome fantasia"])),
             tipoImovel: parseStr(get(["tipo de imóvel", "tipo de imovel", "imóvel"])),
@@ -166,6 +207,49 @@ export default function Importar() {
           };
         });
 
+        const wsGestores = wb.Sheets["Gestores da Parceria"];
+        if (wsGestores) {
+          const rowsGestores = XLSX.utils.sheet_to_json(wsGestores, { header: 1, raw: true, dateNF: "yyyy-mm-dd" }) as any[][];
+          const headersGestores = (rowsGestores[0] ?? []).map((header) => String(header ?? "").trim().toLocaleLowerCase("pt-BR"));
+          setGestores(rowsGestores.slice(1).filter((row) => row.some((cell) => cell !== null && cell !== undefined && cell !== "")).map((row) => ({
+            sas: parseStr(getCell(row, headersGestores, ["sas"])),
+            termoColaboracao: parseStr(getCell(row, headersGestores, ["termo colaboração", "termo colaboracao"])),
+            processoAtual: parseStr(getCell(row, headersGestores, ["processo atual", "processo"])),
+            organizacao: parseStr(getCell(row, headersGestores, ["organização", "organizacao"])),
+            cnpj: parseStr(getCell(row, headersGestores, ["cnpj"])),
+            emailOsc: parseStr(getCell(row, headersGestores, ["email da osc"])),
+            representanteLegal: parseStr(getCell(row, headersGestores, ["presidente ou representante legal"])),
+            enderecoOsc: parseStr(getCell(row, headersGestores, ["endereço da osc", "endereco da osc"])),
+            tipoServico: parseStr(getCell(row, headersGestores, ["tipo de serviço", "tipo de servico"])),
+            modalidade: parseStr(getCell(row, headersGestores, ["modalidade"])),
+            enderecoServico: parseStr(getCell(row, headersGestores, ["endereço do serviço", "endereco do servico"])),
+            distritoInstalacao: parseStr(getCell(row, headersGestores, ["distrito"])),
+            gestorParceria: parseStr(getCell(row, headersGestores, ["gestor(a) da parceria"])),
+            suplente: parseStr(getCell(row, headersGestores, ["suplente"])),
+          })));
+        } else {
+          setGestores(undefined);
+        }
+
+        const wsObs = wb.Sheets["Obs do Mês"];
+        if (wsObs) {
+          const rowsObs = XLSX.utils.sheet_to_json(wsObs, { header: 1, raw: true, dateNF: "yyyy-mm-dd" }) as any[][];
+          const headersObs = (rowsObs[0] ?? []).map((header) => String(header ?? "").trim().toLocaleLowerCase("pt-BR"));
+          setObservacoes(rowsObs.slice(1).filter((row) => row.some((cell) => cell !== null && cell !== undefined && cell !== "")).map((row) => ({
+            sasUnidade: parseStr(getCell(row, headersObs, ["sas/unidade", "sas"])),
+            tc: parseStr(getCell(row, headersObs, ["tc"])),
+            processo: parseStr(getCell(row, headersObs, ["processo"])),
+            organizacao: parseStr(getCell(row, headersObs, ["organização", "organizacao"])),
+            tipologia: parseStr(getCell(row, headersObs, ["tipologia"])),
+            modalidade: parseStr(getCell(row, headersObs, ["modalidade"])),
+            vagas: parseNumber(getCell(row, headersObs, ["vagas"])),
+            nomeFantasia: parseStr(getCell(row, headersObs, ["nome fantasia"])),
+            observacao: parseStr(getCell(row, headersObs, ["observação", "observacao"])),
+          })));
+        } else {
+          setObservacoes(undefined);
+        }
+
         setPreview(mapped);
         setImportStatus("preview");
       } catch {
@@ -185,13 +269,26 @@ export default function Importar() {
   const handleImport = () => {
     if (!preview.length) return;
     if (importMode === "upsert") {
-      upsertImport.mutate({ rows: preview as any });
+      upsertImport.mutate({
+        rows: preview as any,
+        gestores,
+        observacoes,
+        nomeArquivo: fileName,
+        mesReferencia: inferirMesReferencia(fileName),
+      });
     } else {
       bulkImport.mutate({ rows: preview as any });
     }
   };
 
-  const reset = () => { setImportStatus("idle"); setPreview([]); setFileName(""); setImportResult(null); };
+  const reset = () => {
+    setImportStatus("idle");
+    setPreview([]);
+    setFileName("");
+    setImportResult(null);
+    setGestores(undefined);
+    setObservacoes(undefined);
+  };
 
   if (user?.role !== "admin") {
     return (
@@ -310,22 +407,29 @@ export default function Importar() {
               <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" />
               <h3 className="text-lg font-semibold text-foreground">Importação concluída!</h3>
               {"updated" in importResult ? (
-                <div className="flex justify-center gap-6 mt-4">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-green-600">{importResult.inserted}</div>
-                    <div className="text-xs text-muted-foreground">Novos registros</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-600">{importResult.updated}</div>
-                    <div className="text-xs text-muted-foreground">Atualizados</div>
-                  </div>
-                  {importResult.errors > 0 && (
+                <>
+                  <div className="flex justify-center gap-6 mt-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-red-500">{importResult.errors}</div>
-                      <div className="text-xs text-muted-foreground">Erros</div>
+                      <div className="text-2xl font-bold text-green-600">{importResult.inserted}</div>
+                      <div className="text-xs text-muted-foreground">Novos registros</div>
                     </div>
-                  )}
-                </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-600">{importResult.updated}</div>
+                      <div className="text-xs text-muted-foreground">Atualizados</div>
+                    </div>
+                    {importResult.errors > 0 && (
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-red-500">{importResult.errors}</div>
+                        <div className="text-xs text-muted-foreground">Erros</div>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-4">
+                    {importResult.arquivados ? `${importResult.arquivados} registros ausentes foram mantidos no Histórico / Encerrados.` : ""}
+                    {importResult.gestores ? ` ${importResult.gestores.inserted + importResult.gestores.updated} gestores sincronizados.` : ""}
+                    {importResult.observacoesAtualizadas !== undefined ? ` ${importResult.observacoesAtualizadas} observações do mês atualizadas.` : ""}
+                  </p>
+                </>
               ) : (
                 <p className="text-muted-foreground text-sm mt-1">
                   {importResult.inserted} registros inseridos com sucesso.
@@ -370,6 +474,8 @@ export default function Importar() {
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary">{preview.length} registros</Badge>
+                    {gestores && <Badge variant="secondary">{gestores.length} gestores</Badge>}
+                    {observacoes && <Badge variant="secondary">{observacoes.length} obs. do mês</Badge>}
                     <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={reset}>
                       <X className="w-4 h-4" />
                     </Button>

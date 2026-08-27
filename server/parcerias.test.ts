@@ -6,6 +6,7 @@ import type { TrpcContext } from "./_core/context";
 vi.mock("./db", () => ({
   listServicos: vi.fn().mockResolvedValue({ data: [], total: 0 }),
   getServico: vi.fn().mockResolvedValue(null),
+  getServicoByProcesso: vi.fn().mockResolvedValue(null),
   createServico: vi.fn().mockResolvedValue({ id: 1 }),
   updateServico: vi.fn().mockResolvedValue(undefined),
   deleteServico: vi.fn().mockResolvedValue(undefined),
@@ -34,6 +35,9 @@ vi.mock("./db", () => ({
   createFiltroSalvo: vi.fn().mockResolvedValue(undefined),
   deleteFiltroSalvo: vi.fn().mockResolvedValue(undefined),
   bulkInsertServicos: vi.fn().mockResolvedValue({ inserted: 5 }),
+  arquivarServicosAusentesDaListaAtual: vi.fn().mockResolvedValue(0),
+  upsertGestores: vi.fn().mockResolvedValue({ inserted: 0, updated: 0, unchanged: 0, errors: 0 }),
+  substituirObsMes: vi.fn().mockResolvedValue(0),
   upsertUser: vi.fn().mockResolvedValue(undefined),
   getUserByOpenId: vi.fn().mockResolvedValue(undefined),
 }));
@@ -86,6 +90,38 @@ describe("servicos.list", () => {
       pageSize: 10,
     });
     expect(result).toBeDefined();
+  });
+
+  it("não entrega endereço de tipologia sigilosa para consulta pública", async () => {
+    const db = await import("./db");
+    vi.mocked(db.listServicos).mockResolvedValueOnce({
+      data: [{
+        id: 99,
+        processoAtual: "6024.2026.0000000-0",
+        tipologia: "SERVIÇO DE ACOLHIMENTO INSTITUCIONAL PARA CRIANÇAS E ADOLESCENTES - SAICA",
+        enderecoServico: "Dado que não pode ser público",
+      }] as any,
+      total: 1,
+    });
+    const caller = appRouter.createCaller(makeCtx());
+    const result = await caller.servicos.list({});
+    expect(result.data[0]?.enderecoServico).toBeNull();
+  });
+
+  it("mantém o endereço na consulta de administrador", async () => {
+    const db = await import("./db");
+    vi.mocked(db.listServicos).mockResolvedValueOnce({
+      data: [{
+        id: 99,
+        processoAtual: "6024.2026.0000000-0",
+        tipologia: "SERVIÇO DE ACOLHIMENTO INSTITUCIONAL PARA CRIANÇAS E ADOLESCENTES - SAICA",
+        enderecoServico: "Dado administrativo preservado",
+      }] as any,
+      total: 1,
+    });
+    const caller = appRouter.createCaller(makeCtx(adminUser));
+    const result = await caller.servicos.list({});
+    expect(result.data[0]?.enderecoServico).toBe("Dado administrativo preservado");
   });
 });
 

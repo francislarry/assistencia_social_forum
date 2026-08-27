@@ -14,6 +14,7 @@ import {
   getFilterOptions,
   getGestorByProcesso,
   getServico,
+  getServicoByProcesso,
   listFiltrosSalvos,
   listGestores,
   listObsMes,
@@ -26,6 +27,7 @@ import {
   updateUserRole,
   upsertServicos,
   criarSnapshotServicos,
+  arquivarServicosAusentesDaListaAtual,
   finalizarHistoricoImportacao,
   saveDiffImportacao,
   listDiffImportacao,
@@ -36,12 +38,15 @@ import {
   getContratosDashboardStats,
   getContratoFilterOptions,
   upsertContratos,
+  upsertGestores,
+  substituirObsMes,
   listInscricoesComas,
   getInscricaoComas,
   getComasDashboardStats,
   getComasFilterOptions,
   upsertInscricoesComas,
 } from "./db";
+import { protegerEnderecoNaResposta, temEnderecoSigiloso } from "./privacidade";
 
 // Procedure exclusiva para administradores
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -113,6 +118,35 @@ const BulkServicoRow = z.object({
   dotacao: z.string().nullish(),
 });
 
+const BulkGestorRow = z.object({
+  sas: z.string().nullish(),
+  termoColaboracao: z.string().nullish(),
+  processoAtual: z.string().nullish(),
+  organizacao: z.string().nullish(),
+  cnpj: z.string().nullish(),
+  emailOsc: z.string().nullish(),
+  representanteLegal: z.string().nullish(),
+  enderecoOsc: z.string().nullish(),
+  tipoServico: z.string().nullish(),
+  modalidade: z.string().nullish(),
+  enderecoServico: z.string().nullish(),
+  distritoInstalacao: z.string().nullish(),
+  gestorParceria: z.string().nullish(),
+  suplente: z.string().nullish(),
+});
+
+const BulkObsMesRow = z.object({
+  sasUnidade: z.string().nullish(),
+  tc: z.string().nullish(),
+  processo: z.string().nullish(),
+  organizacao: z.string().nullish(),
+  tipologia: z.string().nullish(),
+  modalidade: z.string().nullish(),
+  vagas: z.number().nullish(),
+  nomeFantasia: z.string().nullish(),
+  observacao: z.string().nullish(),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -145,14 +179,21 @@ export const appRouter = router({
           sortDir: z.enum(["asc", "desc"]).default("asc"),
         })
       )
-      .query(({ input }) => listServicos(input)),
+      .query(async ({ input, ctx }) => {
+        const resultado = await listServicos(input);
+        const isAdmin = ctx.user?.role === "admin";
+        return {
+          ...resultado,
+          data: resultado.data.map((servico) => protegerEnderecoNaResposta(servico, isAdmin)),
+        };
+      }),
 
     get: publicProcedure
       .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const s = await getServico(input.id);
         if (!s) throw new TRPCError({ code: "NOT_FOUND" });
-        return s;
+        return protegerEnderecoNaResposta(s, ctx.user?.role === "admin");
       }),
 
     create: adminProcedure
@@ -186,6 +227,8 @@ export const appRouter = router({
     upsertImport: adminProcedure
       .input(z.object({
         rows: z.array(BulkServicoRow),
+        gestores: z.array(BulkGestorRow).optional(),
+        observacoes: z.array(BulkObsMesRow).optional(),
         nomeArquivo: z.string().optional(),
         mesReferencia: z.string().optional(),
       }))
@@ -197,15 +240,28 @@ export const appRouter = router({
         const historicoId = await criarSnapshotServicos(nomeArquivo, mesReferencia, importadoPor);
         // Executar importação
         const result = await upsertServicos(input.rows as any);
+        // Só arquiva registros ausentes quando a atualização dos serviços não gerou erros.
+        const processosAtuais = input.rows
+          .map((row) => row.processoAtual?.trim())
+          .filter((processo): processo is string => Boolean(processo));
+        const arquivados = result.errors === 0
+          ? await arquivarServicosAusentesDaListaAtual(processosAtuais)
+          : 0;
+        const gestores = input.gestores
+          ? await upsertGestores(input.gestores as any)
+          : undefined;
+        const observacoesAtualizadas = input.observacoes
+          ? await substituirObsMes(input.observacoes as any)
+          : undefined;
         // Salvar diff campo a campo
         await saveDiffImportacao(historicoId, result.diffs);
         // Registrar totais depois
         await finalizarHistoricoImportacao(historicoId, {
           inseridos: result.inserted,
           atualizados: result.updated,
-          removidos: 0,
+          removidos: arquivados,
         });
-        return { ...result, historicoId };
+        return { ...result, arquivados, gestores, observacoesAtualizadas, historicoId };
       }),
     historico: adminProcedure.query(() => listImportacaoHistorico()),
     diff: adminProcedure
@@ -232,7 +288,13 @@ export const appRouter = router({
 
     gestorByProcesso: publicProcedure
       .input(z.object({ processoAtual: z.string() }))
-      .query(({ input }) => getGestorByProcesso(input.processoAtual)),
+      .query(async ({ input, ctx }) => {
+        const gestor = await getGestorByProcesso(input.processoAtual);
+        if (!gestor) return null;
+        const servico = await getServicoByProcesso(input.processoAtual);
+        if (ctx.user?.role === "admin" || !temEnderecoSigiloso(servico?.tipologia)) return gestor;
+        return { ...gestor, enderecoServico: null };
+      }),
   }),
 
   // ---- Dashboard ----

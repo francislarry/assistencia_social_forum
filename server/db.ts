@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, isNotNull, isNull, like, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, isNotNull, isNull, like, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, contratos, filtrosSalvos, gestores, notasMes, obsMes, servicos, users, inscricoesComas, InsertInscricaoComas, importacaoHistorico, importacaoSnapshot, importacaoDiff } from "../drizzle/schema";
 import { ENV } from "./_core/env";
@@ -137,16 +137,22 @@ export async function listServicos(filters: ServicoFilters = {}) {
   }
   if (status === "ativo") {
     conditions.push(
-      or(
-        isNull(servicos.terminoVigencia),
-        gte(servicos.terminoVigencia, sql`CURDATE()`)
+      and(
+        eq(servicos.emListaAtual, true),
+        or(
+          isNull(servicos.terminoVigencia),
+          gte(servicos.terminoVigencia, sql`CURDATE()`)
+        )
       )
     );
   } else if (status === "vencido") {
     conditions.push(
-      and(
-        isNotNull(servicos.terminoVigencia),
-        lt(servicos.terminoVigencia, sql`CURDATE()`)
+      or(
+        eq(servicos.emListaAtual, false),
+        and(
+          isNotNull(servicos.terminoVigencia),
+          lt(servicos.terminoVigencia, sql`CURDATE()`)
+        )
       )
     );
   }
@@ -189,6 +195,17 @@ export async function getServico(id: number) {
   return result[0] ?? null;
 }
 
+export async function getServicoByProcesso(processoAtual: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db
+    .select()
+    .from(servicos)
+    .where(eq(servicos.processoAtual, processoAtual))
+    .limit(1);
+  return result[0] ?? null;
+}
+
 export async function createServico(data: Omit<typeof servicos.$inferInsert, "id" | "createdAt" | "updatedAt">) {
   const db = await getDb();
   if (!db) throw new Error("DB not available");
@@ -228,8 +245,13 @@ export async function getDashboardStats() {
 
   // Filtro: apenas serviços ativos (vigentes)
   const apenasAtivos = or(
-    isNull(servicos.terminoVigencia),
-    gte(servicos.terminoVigencia, sql`CURDATE()`)
+    and(
+      eq(servicos.emListaAtual, true),
+      or(
+        isNull(servicos.terminoVigencia),
+        gte(servicos.terminoVigencia, sql`CURDATE()`)
+      )
+    )
   );
   const [totals] = await db.select({
     totalServicos: count(),
@@ -301,6 +323,55 @@ export async function getGestorByProcesso(processoAtual: string) {
   return result[0] ?? null;
 }
 
+export async function upsertGestores(
+  rows: (typeof gestores.$inferInsert)[]
+): Promise<UpsertResult> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+
+  let inserted = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let errors = 0;
+
+  for (const row of rows) {
+    try {
+      const processoAtual = row.processoAtual?.trim();
+      if (!processoAtual) {
+        errors++;
+        continue;
+      }
+      const existing = await db
+        .select()
+        .from(gestores)
+        .where(eq(gestores.processoAtual, processoAtual))
+        .limit(1);
+      if (!existing.length) {
+        await db.insert(gestores).values(row);
+        inserted++;
+        continue;
+      }
+
+      const anterior = existing[0];
+      const dadosAtualizados = { ...row };
+      if (!dadosAtualizados.enderecoServico && anterior.enderecoServico) {
+        dadosAtualizados.enderecoServico = anterior.enderecoServico;
+      }
+      if (!dadosAtualizados.enderecoOsc && anterior.enderecoOsc) {
+        dadosAtualizados.enderecoOsc = anterior.enderecoOsc;
+      }
+      if (!dadosAtualizados.distritoInstalacao && anterior.distritoInstalacao) {
+        dadosAtualizados.distritoInstalacao = anterior.distritoInstalacao;
+      }
+      await db.update(gestores).set(dadosAtualizados).where(eq(gestores.id, anterior.id));
+      updated++;
+    } catch {
+      errors++;
+    }
+  }
+  return { inserted, updated, unchanged, errors };
+}
+
 export async function listGestores(page = 1, pageSize = 20, search?: string) {
   const db = await getDb();
   if (!db) return { data: [], total: 0 };
@@ -327,6 +398,16 @@ export async function listObsMes() {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(obsMes).orderBy(desc(obsMes.createdAt));
+}
+
+/** A aba "Obs do Mês" representa a competência atual e por isso é substituída integralmente. */
+export async function substituirObsMes(rows: (typeof obsMes.$inferInsert)[]): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(obsMes);
+  if (!rows.length) return 0;
+  await db.insert(obsMes).values(rows);
+  return rows.length;
 }
 
 // ---- Filtros Salvos ----
@@ -458,7 +539,7 @@ export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Pr
         } else {
           const prev = existing[0];
           // Proteção 1: Preservar SAS/região/distrito reais quando nova planilha traz SIGILOSO
-          const updateData = { ...row };
+          const updateData = { ...row, emListaAtual: true };
           if (row.sas === 'SIGILOSO' && prev.sas && prev.sas !== 'SIGILOSO') {
             updateData.sas = prev.sas;
             updateData.regiao = prev.regiao ?? row.regiao;
@@ -485,7 +566,7 @@ export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Pr
               camposAlterados.push({ campo: label, antes: antesStr, depois: depoisStr });
             }
           }
-          if (camposAlterados.length > 0) {
+          if (camposAlterados.length > 0 || prev.emListaAtual !== true) {
             await db.update(servicos).set(updateData).where(eq(servicos.id, prev.id));
             updated++;
             diffs.push({ processoAtual: key, nomeServico: row.nomeFantasia ?? null, osc: row.osc ?? null, tipoAlteracao: 'atualizado', camposAlterados });
@@ -499,6 +580,20 @@ export async function upsertServicos(rows: (typeof servicos.$inferInsert)[]): Pr
     }
   }
   return { inserted, updated, unchanged, errors, diffs };
+}
+
+/**
+ * Mantém no banco os registros que não constam na planilha mais recente, porém
+ * os desloca para o histórico, evitando que sejam somados aos indicadores atuais.
+ */
+export async function arquivarServicosAusentesDaListaAtual(processosAtuais: string[]): Promise<number> {
+  const db = await getDb();
+  if (!db || processosAtuais.length === 0) return 0;
+  const resultado = await db
+    .update(servicos)
+    .set({ emListaAtual: false })
+    .where(and(eq(servicos.emListaAtual, true), notInArray(servicos.processoAtual, processosAtuais)));
+  return Number((resultado as any)[0]?.affectedRows ?? (resultado as any).affectedRows ?? 0);
 }
 
 // ---- Opções de filtro ----

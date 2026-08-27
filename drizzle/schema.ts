@@ -56,6 +56,7 @@ export const servicos = mysqlTable("servicos", {
   iptuOsc: double("iptuOsc"),
   totalRepasse: double("totalRepasse"),
   dotacao: text("dotacao"),
+  emListaAtual: boolean("emListaAtual").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
